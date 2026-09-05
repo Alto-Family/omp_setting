@@ -1,8 +1,8 @@
 setupVersion: 2
-modelRoles: 
+modelRoles:
   default: anthropic/claude-opus-5:medium
   advisor: openai/gpt-5.5-pro:high
-disabledProviders: 
+disabledProviders:
   - openai
   - google
   - google-vertex
@@ -60,32 +60,32 @@ disabledProviders:
   - xiaomi-token-plan-cn
   - xiaomi-token-plan-sgp
   - yolo-auto
-statusLine: 
+statusLine:
   preset: custom
-  leftSegments: 
+  leftSegments:
     []
-  rightSegments: 
+  rightSegments:
     []
-  segmentOptions: 
-    model: 
+  segmentOptions:
+    model:
       showThinkingLevel: true
-    path: 
+    path:
       abbreviate: true
       maxLength: 40
       stripWorkPrefix: true
-    git: 
+    git:
       showBranch: true
       showStaged: true
       showUnstaged: true
       showUntracked: true
 defaultThinkingLevel: auto
 hideThinkingBlock: true
-dev: 
+dev:
   autoqa: false
-browser: 
+browser:
   relay: true
-task: 
-  agentModelOverrides: 
+task:
+  agentModelOverrides:
     reviewer: openai-codex/gpt-5.6-sol:high
     security-reviewer: openai-codex/gpt-5.6-sol:high
     code-reviewer: openai-codex/gpt-5.6-sol:high
@@ -103,26 +103,26 @@ task:
     executor: anthropic/claude-opus-5
     planner: anthropic/claude-opus-5
     git-master: anthropic/claude-sonnet-5
-    scientist: anthropic/claude-sonnet-5
+    scientist: google-antigravity/gemini-3.8-flash:high
     explore: google-antigravity/gemini-3.8-flash
     tracer: google-antigravity/gemini-3.8-flash
     writer: google-antigravity/gemini-3.8-flash
-  agentPrewalk: 
+  agentPrewalk:
     analyst: "on"
-cycleOrder: 
+cycleOrder:
   - tiny
   - smol
   - default
   - slow
-compaction: 
+compaction:
   thresholdPercent: 30
   handoffSaveToDisk: true
-  methodOrder: 
+  methodOrder:
     - handoff
     - remote
     - soft
-advisor: 
+advisor:
   syncBacklog: "1"
   enabled: true
-composer: 
+composer:
   shape: box

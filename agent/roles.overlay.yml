@@ -40,7 +40,10 @@ modelRoles:
   slow: anthropic/claude-opus-5:max
   plan: anthropic/claude-opus-5:high
   designer: anthropic/claude-opus-5:medium
-  vision: anthropic/claude-opus-5:low
+  # vision: 단발 이미지 판독. 3.8-flash 가 opus-5 를 실측으로 이긴 유일한 축이다
+  # (CharXiv 86.2 vs 83.7, LVBench 87.8 vs 75.4, 모델카드상 image recognition 개선).
+  # inspect_image.mode=auto 라 활성 모델이 이미지 입력을 가진 동안은 휴면 상태다.
+  vision: google-antigravity/gemini-3.8-flash
   task: anthropic/claude-opus-5:low
   smol: anthropic/claude-sonnet-5:low
   commit: google-antigravity/gemini-3.7-flash:minimal
@@ -71,7 +74,10 @@ task:
     planner: anthropic/claude-opus-5
     # 중간 티어
     git-master: anthropic/claude-sonnet-5
-    scientist: anthropic/claude-sonnet-5
+    # scientist: 경계가 명확한 분석. vs opus-5 실측 우위 —
+    # Vals Finance Agent v2 61.4 vs 58.6, LABBench2 86.2 vs 84.2,
+    # BioMysteryBench(human-difficult) 56.5 vs 49.4.
+    scientist: google-antigravity/gemini-3.8-flash:high
     scout: anthropic/claude-sonnet-5:low
     librarian: anthropic/claude-sonnet-5:low
     # 경량 — google-antigravity 정액 쿼터 소진용
