@@ -1,6 +1,6 @@
 # omp_setting
 
-이 머신의 `omp`(oh-my-pi) 하네스 설정 스냅샷. 기준 버전 **omp/18.0.10**.
+이 머신의 `omp`(oh-my-pi) 하네스 설정 스냅샷. 기준 버전 **omp/18.1.10** (18.0.10 설정 그대로 동작 확인, 마이그레이션 불필요).
 
 근거 문서: `~/prj/omp_update/OMP-FIELD-REPORT.md` (프리필 토큰 실측, 커뮤니티 주장 검증표, 설정 감사).
 
@@ -28,6 +28,18 @@ cat shell/bashrc.omp-overlay-guard.sh >> ~/.bashrc   # Windows: setx PI_CONFIG_F
 
 한 번만 이렇게 깔면 이후는 `omp-setting-sync.ts`가 세션 시작마다 `git pull` 후
 repo HEAD가 바뀐 경우에만 덮어쓴다. 대상 파일이 사라지면 HEAD와 무관하게 복원한다.
+
+### 자동 동기화 확장이 안 깔려 있으면 에이전트가 통째로 사라진다
+
+2026-09-05 `omp update`(18.0.10 → 18.1.10) 이후 커스텀 task 에이전트 20개가 안 보였다.
+관측된 상태: `~/.omp/agent/agents/` 디렉터리 자체가 없음, `extensions/` 에는 `usage-toolbar.ts` 만 있고
+`omp-setting-sync.ts` 없음, `~/.omp/setting-repo` 와 `~/.omp/agent/.omp-setting-applied` 도 없음
+(= 동기화 확장이 이 머신에서 **한 번도 실행된 적 없음**). `config.yml`/`roles.overlay.yml`/
+`APPEND_SYSTEM.md`/`WATCHDOG.md` 는 공백 차이 외 동일하게 살아 있었다.
+에이전트 파일이 지워진 시점(업데이트 vs 애초에 미복사)은 확정할 수 없다. 확실한 것은
+**동기화 확장 자신이 없으면 자동 복원이 돌지 않는다**는 것 — 위 복원 블록은 1회 수동 필수다.
+확인: `ls ~/.omp/agent/agents | wc -l` = 20, `extensions/` 에 `omp-setting-sync.ts` 존재.
+확장이 한 번 돌면 `~/.omp/setting-repo` 클론과 `~/.omp/agent/.omp-setting-applied`(적용 커밋 해시)가 생긴다.
 
 ## 에이전트
 
