@@ -75,6 +75,6 @@ task:
     scout: anthropic/claude-sonnet-5:low
     librarian: anthropic/claude-sonnet-5:low
     # 경량 — google-antigravity 정액 쿼터 소진용
-    explore: google-antigravity/gemini-3.7-flash
-    tracer: google-antigravity/gemini-3.7-flash
-    writer: google-antigravity/gemini-3.7-flash
+    explore: google-antigravity/gemini-3.8-flash
+    tracer: google-antigravity/gemini-3.8-flash
+    writer: google-antigravity/gemini-3.8-flash

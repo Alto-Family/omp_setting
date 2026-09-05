@@ -104,9 +104,9 @@ task:
     planner: anthropic/claude-opus-5
     git-master: anthropic/claude-sonnet-5
     scientist: anthropic/claude-sonnet-5
-    explore: google-antigravity/gemini-3.7-flash
-    tracer: google-antigravity/gemini-3.7-flash
-    writer: google-antigravity/gemini-3.7-flash
+    explore: google-antigravity/gemini-3.8-flash
+    tracer: google-antigravity/gemini-3.8-flash
+    writer: google-antigravity/gemini-3.8-flash
   agentPrewalk: 
     analyst: "on"
 cycleOrder: 
