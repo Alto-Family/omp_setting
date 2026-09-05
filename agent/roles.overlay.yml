@@ -1,0 +1,80 @@
+# omp 설정 오버레이 — 에이전트가 config.yml 을 재작성해도 살아남는 층
+#
+# 왜 이 파일이 있나:
+#   2026-08-29 세션(-tmp/2026-08-29T15-34-19-909Z)이 `openai` 프로바이더 차단으로
+#   깨진 advisor 를 고치면서 ~/.omp/agent/config.yml 을 통째로 재작성했다.
+#   그 과정에서 modelRoles 10개 -> 2개, task.agentModelOverrides 21개 -> 7개로
+#   조용히 잘려나갔다. 결과: @smol -> opus-5 폴백, @tiny -> gemini-3.1-flash-lite,
+#   에이전트 14개가 모델 지정을 잃었다.
+#
+# 왜 이게 막아주나 (docs/config-usage.md:160,166):
+#   precedence: defaults <- global <- project <- PI_CONFIG_FILES <- --config <- runtime
+#   settings.set() 은 global 레이어만 쓴다. 오버레이는 settings API 에서 읽기 전용.
+#   => 마이그레이션도, `omp setup` 도, config.yml 을 직접 재작성하는 에이전트도
+#      이 파일을 건드릴 수 없고 우선순위는 더 높다.
+#
+# 병합 방식 (실측 확인):
+#   레코드는 **키 단위 딥 머지**다. 오버레이에 없는 키는 global 값이 그대로 살아남고,
+#   양쪽에 있는 키만 오버레이가 이긴다.
+#   => `/agents` 허브에서 **새** 에이전트를 추가하는 것은 정상 동작한다.
+#      아래에 이미 적힌 에이전트의 모델을 허브에서 바꾸면 조용히 무시된다.
+#      (확인 메시지는 성공으로 뜬다. 바꾸려면 이 파일을 고쳐라.)
+#
+# 규칙:
+#   - 이 파일에는 고정하고 싶은 키만 둔다. 넣는 순간 그 키는 UI/`omp config set`
+#     으로 못 바꾼다.
+#   - global config.yml 에도 같은 값을 유지한다. PI_CONFIG_FILES 를 읽지 않는
+#     경로(cron, 일부 IDE 터미널, `ssh host cmd`)를 위한 이중화다.
+#     global 갱신: omp config set <key> '{...전체 키...}'
+#     (부분 지정하면 나머지가 전멸한다 — global 쓰기는 레코드 통째 교체다)
+#   - 이 파일을 지우면 ~/.bashrc 의 가드가 env var 자체를 설정하지 않으므로
+#     global 값으로 안전하게 폴백한다. 하지만 `-f` 가드는 *부재*만 막는다.
+#   - !! 편집 후 반드시 검증한다. 문법이 깨지면 omp 가 아예 실행되지 않는다.
+#     PI_CONFIG_FILES=~/.omp/agent/roles.overlay.yml omp config get modelRoles
+#     rc=0 + 롤 10개가 출력되면 OK. 스택트레이스가 나오면 즉시 되돌린다.
+#     실측된 CRASH 조건: 비-매핑 루트(스칼라/리스트), 들여쓰기 오류, 탭 문자.
+#     안전한 조건(global 폴백): 빈 파일, 공백만, 주석만.
+
+modelRoles:
+  default: anthropic/claude-opus-5:medium
+  slow: anthropic/claude-opus-5:max
+  plan: anthropic/claude-opus-5:high
+  designer: anthropic/claude-opus-5:medium
+  vision: anthropic/claude-opus-5:low
+  task: anthropic/claude-opus-5:low
+  smol: anthropic/claude-sonnet-5:low
+  commit: google-antigravity/gemini-3.7-flash:minimal
+  tiny: google-antigravity/gemini-3.7-flash:minimal
+  advisor: openai-codex/gpt-5.6-terra:high
+
+task:
+  agentModelOverrides:
+    # 검증·리뷰 계열 — 최상위 추론 티어
+    reviewer: openai-codex/gpt-5.6-sol:high
+    security-reviewer: openai-codex/gpt-5.6-sol:high
+    code-reviewer: openai-codex/gpt-5.6-sol:high
+    critic: openai-codex/gpt-5.6-sol:high
+    verifier: openai-codex/gpt-5.6-sol:high
+    # 진단·테스트 계열
+    # NOTE: 원래 openai/gpt-5.6-sol-pro(1.1M ctx)였으나 `openai` 가
+    #       disabledProviders 에 있어 openai-codex/gpt-5.6-sol(272K)로 리맵됨.
+    #       1M 컨텍스트가 필요하면 disabledProviders 에서 openai 를 빼라.
+    debugger: openai-codex/gpt-5.6-sol
+    test-engineer: openai-codex/gpt-5.6-sol
+    code-simplifier: openai-codex/gpt-5.6-terra
+    codex-rescue: openai-codex/gpt-5.6-terra
+    qa-tester: openai-codex/gpt-5.6-luna
+    # 설계·구현 계열
+    designer: anthropic/claude-opus-5
+    document-specialist: anthropic/claude-opus-5
+    executor: anthropic/claude-opus-5
+    planner: anthropic/claude-opus-5
+    # 중간 티어
+    git-master: anthropic/claude-sonnet-5
+    scientist: anthropic/claude-sonnet-5
+    scout: anthropic/claude-sonnet-5:low
+    librarian: anthropic/claude-sonnet-5:low
+    # 경량 — google-antigravity 정액 쿼터 소진용
+    explore: google-antigravity/gemini-3.7-flash
+    tracer: google-antigravity/gemini-3.7-flash
+    writer: google-antigravity/gemini-3.7-flash

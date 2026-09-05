@@ -1,0 +1,128 @@
+setupVersion: 2
+modelRoles: 
+  default: anthropic/claude-opus-5:medium
+  advisor: openai/gpt-5.5-pro:high
+disabledProviders: 
+  - openai
+  - google
+  - google-vertex
+  - azure
+  - amazon-bedrock
+  - bedrock-mantle
+  - openrouter
+  - groq
+  - mistral
+  - xai
+  - aiand
+  - cerebras
+  - alibaba-token-plan
+  - alibaba-coding-plan
+  - baseten
+  - deepinfra
+  - deepseek
+  - siliconflow
+  - siliconflow-cn
+  - fireworks
+  - together
+  - coreweave
+  - nvidia
+  - devin
+  - gmi-cloud
+  - huggingface
+  - moonshot
+  - meta
+  - nanogpt
+  - novita
+  - venice
+  - vercel-ai-gateway
+  - cloudflare-ai-gateway
+  - litellm
+  - kilo
+  - zai
+  - zenmux
+  - zhipu-coding-plan
+  - umans
+  - qianfan
+  - synthetic
+  - minimax
+  - minimax-cn
+  - minimax-code
+  - minimax-code-cn
+  - sakana
+  - aimlapi
+  - gitlab-duo
+  - gitlab-duo-agent
+  - opencode-zen
+  - opencode-go
+  - firepass
+  - xiaomi
+  - xiaomi-token-plan-ams
+  - xiaomi-token-plan-cn
+  - xiaomi-token-plan-sgp
+  - yolo-auto
+statusLine: 
+  preset: custom
+  leftSegments: 
+    []
+  rightSegments: 
+    []
+  segmentOptions: 
+    model: 
+      showThinkingLevel: true
+    path: 
+      abbreviate: true
+      maxLength: 40
+      stripWorkPrefix: true
+    git: 
+      showBranch: true
+      showStaged: true
+      showUnstaged: true
+      showUntracked: true
+defaultThinkingLevel: auto
+hideThinkingBlock: true
+dev: 
+  autoqa: false
+browser: 
+  relay: true
+task: 
+  agentModelOverrides: 
+    reviewer: openai-codex/gpt-5.6-sol:high
+    security-reviewer: openai-codex/gpt-5.6-sol:high
+    code-reviewer: openai-codex/gpt-5.6-sol:high
+    critic: openai-codex/gpt-5.6-sol:high
+    verifier: openai-codex/gpt-5.6-sol:high
+    scout: anthropic/claude-sonnet-5:low
+    librarian: anthropic/claude-sonnet-5:low
+    debugger: openai-codex/gpt-5.6-sol
+    test-engineer: openai-codex/gpt-5.6-sol
+    code-simplifier: openai-codex/gpt-5.6-terra
+    codex-rescue: openai-codex/gpt-5.6-terra
+    qa-tester: openai-codex/gpt-5.6-luna
+    designer: anthropic/claude-opus-5
+    document-specialist: anthropic/claude-opus-5
+    executor: anthropic/claude-opus-5
+    planner: anthropic/claude-opus-5
+    git-master: anthropic/claude-sonnet-5
+    scientist: anthropic/claude-sonnet-5
+    explore: google-antigravity/gemini-3.7-flash
+    tracer: google-antigravity/gemini-3.7-flash
+    writer: google-antigravity/gemini-3.7-flash
+  agentPrewalk: 
+    analyst: "on"
+cycleOrder: 
+  - tiny
+  - smol
+  - default
+  - slow
+compaction: 
+  thresholdPercent: 30
+  handoffSaveToDisk: true
+  methodOrder: 
+    - handoff
+    - remote
+    - soft
+advisor: 
+  syncBacklog: "1"
+  enabled: true
+composer: 
+  shape: box
