@@ -74,6 +74,51 @@ omp는 `.claude/agents`를 **의도적으로 무시**한다(프론트매터 스�
   rc=0 + 롤 10개가 나오면 OK. 스택트레이스면 즉시 되돌린다. CRASH 조건: 비-매핑 루트, 들여쓰기 오류, 탭 문자.
 - 오버레이에 넣은 키는 `/agents` 허브나 `omp config set`으로 못 바꾼다(조용히 무시된다). 새 에이전트 추가는 정상 동작한다 — 병합은 키 단위 딥 머지.
 
+## 규칙: gpt-5.6 usage 소진 시 gemini-3.8-flash 한시 대체
+
+`reviewer`/`code-reviewer`/`security-reviewer`/`critic`/`verifier`/`debugger`/`test-engineer`는
+`openai-codex/gpt-5.6-sol`, `code-simplifier`/`codex-rescue`와 `advisor` 롤은 `gpt-5.6-terra`,
+`qa-tester`는 `gpt-5.6-luna`를 쓴다. ChatGPT Plus 정액이라 5시간/7일 창이 막히면 이 에이전트들이
+전부 죽는다.
+
+**이건 손으로 바꾸지 마라. omp가 자동으로 처리한다.** `retry.fallbackChains`가 그 계약이다:
+
+```yaml
+retry:
+  fallbackChains:
+    openai-codex/gpt-5.6-sol:   [google-antigravity/gemini-3.8-flash:high]
+    openai-codex/gpt-5.6-terra: [google-antigravity/gemini-3.8-flash:high]
+    openai-codex/gpt-5.6-luna:  [google-antigravity/gemini-3.8-flash]
+```
+
+동작 (`omp://non-compaction-retry-policy.md`, `omp://settings.md:420-484`):
+
+1. 429/usage-limit을 분류하고 **크리덴셜 회전·Codex reset credit을 먼저** 시도한다.
+2. 그래도 막히면 `retry.modelFallback`(기본 `true`)이 위 체인의 모델로 **딜레이 0 + 새 retry 예산**으로
+   같은 턴을 이어간다.
+3. `retry.fallbackRevertPolicy: cooldown-expiry`(기본)라 원래 모델의 억제 창이 끝나면
+   **자동으로 gpt-5.6으로 복귀**한다. 영구 재배정이 아니다.
+
+체인을 비워 두면(기본 `{}`) 같은 모델 백오프만 하고, 계산된 대기가 `retry.maxDelayMs`(300000ms=5분)를
+넘으면 그대로 실패한다. 주간 리셋은 며칠 단위라 **체인이 없으면 그 에이전트는 실질적으로 사용 불가**가 된다.
+
+제약:
+
+- 키는 **정확한 `provider/model-id`**여야 한다. `openai-codex/*` 같은 와일드카드 *엔트리*는
+  "실패한 모델 id를 유지하고 프로바이더만 바꾼다"는 의미이고, antigravity 카탈로그에 `gpt-5.6-*` id가
+  없어서 매칭되지 않는다.
+- 체인이 잘못되면 startup에서 config warning으로 보고된다 — 편집 후 세션을 한 번 띄워 확인한다.
+- 현재 쿼터는 `omp usage`로 본다(계정·창별 사용률과 리셋 시각).
+- 선제 전환을 원하면 `retry.usageAwareFallback: true`(기본 `false`)를 켠다.
+  `retry.usageReservePct: 10` 남았을 때 `retry.usageReservePolicy: confirm`으로 물어본다.
+  기본값은 껐다 — 벽을 실제로 칠 때까지 gpt를 쓴다.
+- **gemini는 대체지 승격이 아니다.** 리뷰 축은 3.8-flash가 가장 약한 영역이다
+  (프로덕션 리뷰 루프 발견 문제 10:1, `plan.md` 리뷰 0 vs 30건). usage가 돌아오면 gpt로 돌아가야 하고,
+  cooldown-expiry가 그걸 자동으로 한다.
+
+`google-antigravity` 자체가 막히는 경우는 체인에 없다 — 정액 쿼터가 거의 안 쓰이고 있어서
+(`omp usage` 기준 5h 0.5% / weekly 0.1%) 실익이 없다.
+
 ## 주의: `openai` 프로바이더
 
 `~/.bashrc`의 `OPENAI_API_KEY=ollama` / `OPENAI_BASE_URL=http://localhost:11434/v1`(Ollama용)이 omp의
