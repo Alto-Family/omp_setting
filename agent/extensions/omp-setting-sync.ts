@@ -7,10 +7,11 @@
 //   1. repo 없으면 clone, 있으면 `git pull --ff-only`
 //   2. repo HEAD 가 지난번 적용 커밋과 다르면 agent/ 파일들을 덮어쓰고 커밋 해시를 기록
 //      (HEAD 가 같으면 덮지 않는다 — 로컬에서 /settings 로 만진 값이 매 세션 되돌려지면 안 되므로)
-//   3. agent/extensions/ 의 .ts/.js 도 같은 규칙으로 ~/.omp/agent/extensions/ 에 깐다.
-//      이 확장 자신도 그 안에 있어서 이후 갱신은 자동으로 따라온다 (부트스트랩은 수동 1회).
-//      확장은 파일 존재만으로 auto-discovery 되므로 PI_CONFIG_FILES / config.yml 에 등록할 필요가 없다 —
-//      환경변수 없는 셸에서 켠 세션에도 그대로 뜬다.
+//   3. agent/extensions/ 의 .ts/.js, agent/agents/ 의 .md 도 같은 규칙으로
+//      ~/.omp/agent/{extensions,agents}/ 에 깐다.
+//      이 확장 자신도 extensions/ 안에 있어서 이후 갱신은 자동으로 따라온다 (부트스트랩은 수동 1회).
+//      확장과 에이전트는 파일 존재만으로 auto-discovery 되므로 PI_CONFIG_FILES / config.yml 에
+//      등록할 필요가 없다 — 환경변수 없는 셸에서 켠 세션에도 그대로 뜬다.
 //   4. 대상 파일이 아예 없으면 HEAD 와 무관하게 복원한다.
 //      roles.overlay.yml 이 사라진 상태로 PI_CONFIG_FILES 가 그것을 가리키면 omp 가 startup 에서 죽는다.
 //   5. Windows 사용자 환경변수 PI_CONFIG_FILES 가 비면 setx 로 되돌린다 (새 셸부터 적용)
@@ -34,8 +35,10 @@ const AGENT_DIR = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".omp", "ag
 const REPO_DIR = join(homedir(), ".omp", "setting-repo");
 const STAMP = join(AGENT_DIR, ".omp-setting-applied");
 const FILES = ["config.yml", "roles.overlay.yml", "APPEND_SYSTEM.md", "WATCHDOG.md"];
-const EXT_SUBDIR = "extensions";
-const EXT_SUFFIXES = [".ts", ".js"];
+const DIRS: ReadonlyArray<{ dir: string; suffixes: readonly string[] }> = [
+  { dir: "extensions", suffixes: [".ts", ".js"] },
+  { dir: "agents", suffixes: [".md"] },
+];
 
 const git = (args: string[], cwd?: string) =>
   exec("git", args, { cwd, timeout: 30_000, windowsHide: true, env: { ...process.env, GCM_INTERACTIVE: "never" } });
@@ -70,13 +73,14 @@ function applyFiles(head: string): string[] {
     if (copyIfNeeded(join(REPO_DIR, "agent", name), join(AGENT_DIR, name), changed)) written.push(name);
   }
 
-  const extSrc = join(REPO_DIR, "agent", EXT_SUBDIR);
-  if (existsSync(extSrc)) {
-    const extDst = join(AGENT_DIR, EXT_SUBDIR);
-    mkdirSync(extDst, { recursive: true });
-    for (const name of readdirSync(extSrc)) {
-      if (!EXT_SUFFIXES.some((suffix) => name.endsWith(suffix))) continue;
-      if (copyIfNeeded(join(extSrc, name), join(extDst, name), changed)) written.push(`${EXT_SUBDIR}/${name}`);
+  for (const { dir, suffixes } of DIRS) {
+    const src = join(REPO_DIR, "agent", dir);
+    if (!existsSync(src)) continue;
+    const dst = join(AGENT_DIR, dir);
+    mkdirSync(dst, { recursive: true });
+    for (const name of readdirSync(src)) {
+      if (!suffixes.some((suffix) => name.endsWith(suffix))) continue;
+      if (copyIfNeeded(join(src, name), join(dst, name), changed)) written.push(`${dir}/${name}`);
     }
   }
 

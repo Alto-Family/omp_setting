@@ -12,14 +12,43 @@
 | `agent/roles.overlay.yml` | `~/.omp/agent/roles.overlay.yml` | `PI_CONFIG_FILES` 오버레이. settings API에서 읽기 전용이라 마이그레이션·`omp setup`·에이전트의 config 재작성이 못 건드린다. `modelRoles` 10개 + `task.agentModelOverrides` 21개를 고정 |
 | `agent/APPEND_SYSTEM.md` | `~/.omp/agent/APPEND_SYSTEM.md` | 상시 시스템 프롬프트 추가분. 탐색을 `scout`/`librarian`으로 강제 위임 + 툴 규율(lsp/ast_edit/glob/grep) + 검증 의무 |
 | `agent/WATCHDOG.md` | `~/.omp/agent/WATCHDOG.md` | advisor 전용 스코프 가드. `blocker` 10종 / `concern` 4종으로 한정, 침묵이 기본값 |
+| `agent/agents/*.md` | `~/.omp/agent/agents/` | 커스텀 task 에이전트 20개. `task.agentModelOverrides`가 이름으로 모델을 라우팅하는 대상 본체. **없으면 배정표만 있고 에이전트는 안 뜬다** (번들 5개만 보임) |
+| `agent/extensions/*.ts` | `~/.omp/agent/extensions/` | 전역 확장. `omp-setting-sync.ts`(세션 시작 시 이 repo를 pull→적용), `usage-toolbar.ts`. 파일 존재만으로 auto-discovery — config 등록 불필요 |
 | `shell/bashrc.omp-overlay-guard.sh` | `~/.bashrc` 말미에 소스/붙여넣기 | 오버레이 파일이 **존재할 때만** `PI_CONFIG_FILES`를 설정한다. 없는 경로를 가리키면 omp가 startup에서 hard error로 죽는다 |
 
 ## 복원
 
 ```sh
 cp agent/config.yml agent/roles.overlay.yml agent/APPEND_SYSTEM.md agent/WATCHDOG.md ~/.omp/agent/
-cat shell/bashrc.omp-overlay-guard.sh >> ~/.bashrc
+mkdir -p ~/.omp/agent/agents ~/.omp/agent/extensions
+cp agent/agents/*.md ~/.omp/agent/agents/
+cp agent/extensions/*.ts ~/.omp/agent/extensions/
+cat shell/bashrc.omp-overlay-guard.sh >> ~/.bashrc   # Windows: setx PI_CONFIG_FILES "<roles.overlay.yml>;<local.overlay.yml>"
 ```
+
+한 번만 이렇게 깔면 이후는 `omp-setting-sync.ts`가 세션 시작마다 `git pull` 후
+repo HEAD가 바뀐 경우에만 덮어쓴다. 대상 파일이 사라지면 HEAD와 무관하게 복원한다.
+
+## 에이전트
+
+`agent/agents/*.md`는 `~/.claude/agents/`의 Claude 포맷 정의를 OMP task-agent 계약으로 포팅한 것이다.
+omp는 `.claude/agents`를 **의도적으로 무시**한다(프론트매터 스키마가 다름) — 그래서 포팅이 필요했다.
+
+변환 규칙:
+
+- `model:`(`opus`/`sonnet`/`haiku`)은 **버렸다**. 모델은 `task.agentModelOverrides[이름]`이 정하고
+  그게 프론트매터보다 우선한다. 배정표에 없는 `analyst`/`architect`만 프론트매터에 모델을 남겼다.
+- `disallowedTools: Write, Edit` → OMP는 허용 목록만 있으므로
+  `tools: read, grep, glob, bash, web_search, task, todo, hub, ask`로 치환(= 읽기 전용).
+- `level:`은 OMP에 대응 개념이 없어 제거.
+- `librarian`, `codex-rescue`는 Claude 쪽에 원본이 없어 새로 작성했다.
+  `librarian`은 `APPEND_SYSTEM.md`가 위임을 강제하는 대상이라 없으면 그 지시가 실행 불가가 된다.
+
+포팅하지 않은 것: `~/.claude/agents/`의 번역/휴머나이즈 계열 8개(`humanize-*`, `korean-*`,
+`post-editese-metric-engineer`, `taxonomy-gap-analyzer`, `translationese-research-distiller`,
+`quick-rules-integrator`)와 프론트매터가 없어 OMP 계약상 무효인 `docx-template.md`.
+에이전트는 매 세션 task 툴 설명에 실려 프롬프트 비용이 되므로 엔지니어링 계열만 넣었다.
+`security-reviewer`는 OMP 번들 쪽이 이미 있어 덮지 않았다.
 
 ## 편집 규칙
 
