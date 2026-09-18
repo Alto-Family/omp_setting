@@ -36,7 +36,14 @@
 #     안전한 조건(global 폴백): 빈 파일, 공백만, 주석만.
 
 modelRoles:
-  default: anthropic/claude-opus-5:medium
+  # default 는 effort 접미사를 붙이지 않는다 — `defaultThinkingLevel: auto` 가
+  # 턴 난이도를 분류해 low~xhigh 로 스스로 움직이게 두는 것이다.
+  # 실측(2026-09-18, /tmp/thinkprobe 세션 jsonl): 접미사 없는 opus-5 에서
+  #   "2+2?" -> thinkingLevel=low / 분산 트랜잭션 설계 질의 -> xhigh.
+  #   같은 질의에 :medium 을 붙이면 medium 으로 고정됐다(auto 무력화).
+  # 상한은 providers.autoThinkingMaxEffort: xhigh. max 는 ultrathink 전용.
+  # 아래 slow/plan/task/designer 등은 의도적 고정이므로 접미사를 유지한다.
+  default: anthropic/claude-opus-5
   slow: anthropic/claude-opus-5:max
   plan: anthropic/claude-opus-5:high
   designer: anthropic/claude-opus-5:medium
@@ -45,7 +52,11 @@ modelRoles:
   # inspect_image.mode=auto 라 활성 모델이 이미지 입력을 가진 동안은 휴면 상태다.
   vision: google-antigravity/gemini-3.8-flash
   task: anthropic/claude-opus-5:low
-  smol: anthropic/claude-sonnet-5:low
+  # smol: sonnet-5 에서 이관. AA Intelligence Index v4.3 기준 3.8-flash(high) 41 vs
+  # sonnet-5 medium 28 / high 32 / xhigh 35 / max 38 — sonnet 은 max 를 써도 밑이다.
+  # 저노력 티어라 :low 로 맞췄다. 3.8 의 low 는 3.7 대비 퇴행 보고가 있어(simonw)
+  # 체감이 나쁘면 이 줄만 google-antigravity/gemini-3.7-flash 로 되돌린다.
+  smol: google-antigravity/gemini-3.8-flash:low
   commit: google-antigravity/gemini-3.7-flash:minimal
   tiny: google-antigravity/gemini-3.7-flash:minimal
   advisor: openai-codex/gpt-5.6-terra:high
@@ -72,14 +83,21 @@ task:
     document-specialist: anthropic/claude-opus-5
     executor: anthropic/claude-opus-5
     planner: anthropic/claude-opus-5
-    # 중간 티어
-    git-master: anthropic/claude-sonnet-5
+    # 중간 티어 — sonnet-5 전량 이관. 근거는 Google 공표표(sonnet 은 max, gemini 는
+    # high 인 핸디캡 조건에서 13행 중 12행 gemini 승)와 독립 AA v4.3(41 vs 32/35/38).
+    # 특히 AA-Omniscience(환각 감점) 30 vs -4, AA-LCR(롱컨텍스트) 81 vs 77,
+    # AutomationBench 60% vs 32%, 출력 속도 293 vs 64 tok/s, 태스크당 $1.24 vs $1.79.
+    # 유일한 sonnet 우위는 AA-Briefcase xhigh 1273 vs 1202.
+    git-master: google-antigravity/gemini-3.8-flash
     # scientist: 경계가 명확한 분석. vs opus-5 실측 우위 —
     # Vals Finance Agent v2 61.4 vs 58.6, LABBench2 86.2 vs 84.2,
     # BioMysteryBench(human-difficult) 56.5 vs 49.4.
     scientist: google-antigravity/gemini-3.8-flash:high
-    scout: anthropic/claude-sonnet-5:low
-    librarian: anthropic/claude-sonnet-5:low
+    scout: google-antigravity/gemini-3.8-flash
+    # librarian: 설치된 소스 인용이 본업이다. 로컬 대조 실측에서 3.8 은 의미는 맞히고
+    # 줄 번호를 4줄 틀렸다(ImageText.py:345-347, 실제 349-351). sonnet-5:low 는 정확했다.
+    # 그래도 환각 감점 지표가 압도적이라 이관했다 — 인용 줄 번호는 재확인하고 써라.
+    librarian: google-antigravity/gemini-3.8-flash
     # 경량 — google-antigravity 정액 쿼터 소진용
     explore: google-antigravity/gemini-3.8-flash
     tracer: google-antigravity/gemini-3.8-flash

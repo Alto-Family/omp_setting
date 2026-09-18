@@ -1,6 +1,6 @@
 setupVersion: 2
 modelRoles:
-  default: anthropic/claude-opus-5:medium
+  default: anthropic/claude-opus-5
   advisor: openai/gpt-5.5-pro:high
 disabledProviders:
   - openai
@@ -91,8 +91,8 @@ task:
     code-reviewer: openai-codex/gpt-5.6-sol:high
     critic: openai-codex/gpt-5.6-sol:high
     verifier: openai-codex/gpt-5.6-sol:high
-    scout: anthropic/claude-sonnet-5:low
-    librarian: anthropic/claude-sonnet-5:low
+    scout: google-antigravity/gemini-3.8-flash
+    librarian: google-antigravity/gemini-3.8-flash
     debugger: openai-codex/gpt-5.6-sol
     test-engineer: openai-codex/gpt-5.6-sol
     code-simplifier: openai-codex/gpt-5.6-terra
@@ -102,7 +102,7 @@ task:
     document-specialist: anthropic/claude-opus-5
     executor: anthropic/claude-opus-5
     planner: anthropic/claude-opus-5
-    git-master: anthropic/claude-sonnet-5
+    git-master: google-antigravity/gemini-3.8-flash
     scientist: google-antigravity/gemini-3.8-flash:high
     explore: google-antigravity/gemini-3.8-flash
     tracer: google-antigravity/gemini-3.8-flash
