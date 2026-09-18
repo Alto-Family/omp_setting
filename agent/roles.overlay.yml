@@ -127,3 +127,12 @@ retry:
     # qa-tester
     openai-codex/gpt-5.6-luna:
       - google-antigravity/gemini-3.8-flash
+
+# ── auto 하한 보정 ───────────────────────────────────────────────────────────
+# defaultThinkingLevel: auto 는 tiny(gemini-3.7-flash:minimal) 분류기가 턴 난이도를
+# 재서 effort 를 고르고, 상한은 providers.autoThinkingMaxEffort(xhigh)다.
+# 실측된 auto 의 실제 하한은 low 였다(overlay:41-43 의 "2+2?" -> low).
+# 분류기가 과소평가한 턴이 2048 토큰에 갇히는 것이 유일한 실질 리스크라
+# 모델·롤은 그대로 두고 low 예산만 2배로 올린다. 다른 단계는 기본값 유지.
+thinkingBudgets:
+  low: 4096
