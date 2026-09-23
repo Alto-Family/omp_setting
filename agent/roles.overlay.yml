@@ -38,20 +38,22 @@
 modelRoles:
   # default 는 effort 접미사를 붙이지 않는다 — `defaultThinkingLevel: auto` 가
   # 턴 난이도를 분류해 low~xhigh 로 스스로 움직이게 두는 것이다.
-  # 실측(2026-09-18, /tmp/thinkprobe 세션 jsonl): 접미사 없는 opus-5 에서
+  # 실측(2026-09-18, /tmp/thinkprobe 세션 jsonl, 당시 opus-5): 접미사 없는 상태에서
   #   "2+2?" -> thinkingLevel=low / 분산 트랜잭션 설계 질의 -> xhigh.
   #   같은 질의에 :medium 을 붙이면 medium 으로 고정됐다(auto 무력화).
   # 상한은 providers.autoThinkingMaxEffort: xhigh. max 는 ultrathink 전용.
   # 아래 slow/plan/task/designer 등은 의도적 고정이므로 접미사를 유지한다.
-  default: anthropic/claude-opus-5
-  slow: anthropic/claude-opus-5:max
-  plan: anthropic/claude-opus-5:high
-  designer: anthropic/claude-opus-5:medium
+  # 2026-09-19: opus-5 -> opus-5-5 일괄 이관. 같은 1M ctx / 같은 effort 사다리에
+  #   단가는 더 싸다(in 4 vs 5, out 20 vs 25, cacheRead 0.2 vs 0.5).
+  default: anthropic/claude-opus-5-5
+  slow: anthropic/claude-opus-5-5:max
+  plan: anthropic/claude-opus-5-5:high
+  designer: anthropic/claude-opus-5-5:medium
   # vision: 단발 이미지 판독. 3.8-flash 가 opus-5 를 실측으로 이긴 유일한 축이다
   # (CharXiv 86.2 vs 83.7, LVBench 87.8 vs 75.4, 모델카드상 image recognition 개선).
   # inspect_image.mode=auto 라 활성 모델이 이미지 입력을 가진 동안은 휴면 상태다.
   vision: google-antigravity/gemini-3.8-flash
-  task: anthropic/claude-opus-5:low
+  task: anthropic/claude-opus-5-5:low
   # smol: sonnet-5 에서 이관. AA Intelligence Index v4.3 기준 3.8-flash(high) 41 vs
   # sonnet-5 medium 28 / high 32 / xhigh 35 / max 38 — sonnet 은 max 를 써도 밑이다.
   # 저노력 티어라 :low 로 맞췄다. 3.8 의 low 는 3.7 대비 퇴행 보고가 있어(simonw)
@@ -59,30 +61,35 @@ modelRoles:
   smol: google-antigravity/gemini-3.8-flash:low
   commit: google-antigravity/gemini-3.7-flash:minimal
   tiny: google-antigravity/gemini-3.7-flash:minimal
-  advisor: openai-codex/gpt-5.6-terra:high
+  advisor: openai-codex/gpt-6-astra:high
 
 task:
   agentModelOverrides:
     # 검증·리뷰 계열 — 최상위 추론 티어
-    reviewer: openai-codex/gpt-5.6-sol:high
-    security-reviewer: openai-codex/gpt-5.6-sol:high
-    code-reviewer: openai-codex/gpt-5.6-sol:high
-    critic: openai-codex/gpt-5.6-sol:high
-    verifier: openai-codex/gpt-5.6-sol:high
-    # 진단·테스트 계열
-    # NOTE: 원래 openai/gpt-5.6-sol-pro(1.1M ctx)였으나 `openai` 가
-    #       disabledProviders 에 있어 openai-codex/gpt-5.6-sol(272K)로 리맵됨.
-    #       1M 컨텍스트가 필요하면 disabledProviders 에서 openai 를 빼라.
-    debugger: openai-codex/gpt-5.6-sol
-    test-engineer: openai-codex/gpt-5.6-sol
-    code-simplifier: openai-codex/gpt-5.6-terra
-    codex-rescue: openai-codex/gpt-5.6-terra
-    qa-tester: openai-codex/gpt-5.6-luna
+    # 2026-09-19: openai-codex 의 gpt-6 세대는 카탈로그에 gpt-6-astra **하나뿐**이다
+    #   (gpt-6-sol/terra/luna 는 존재하지 않는다 — `omp models refresh` 후 확인).
+    #   그래서 5.6 의 sol/terra/luna 3티어가 astra 한 모델로 합쳐졌다.
+    #   티어 분리를 되살리려면 이 블록에서 gpt-5.6-* 로 되돌려라.
+    reviewer: openai-codex/gpt-6-astra:high
+    security-reviewer: openai-codex/gpt-6-astra:high
+    code-reviewer: openai-codex/gpt-6-astra:high
+    critic: openai-codex/gpt-6-astra:high
+    verifier: openai-codex/gpt-6-astra:high
+    # 진단·테스트 계열 — effort 는 auto 에 맡긴다
+    # NOTE: 272K ctx 다. 1M 컨텍스트가 필요하면 disabledProviders 에서 openai 를
+    #       빼고 openai/* 계열을 써야 한다(그 프로바이더는 bashrc 의 Ollama env 로 401).
+    debugger: openai-codex/gpt-6-astra
+    test-engineer: openai-codex/gpt-6-astra
+    code-simplifier: openai-codex/gpt-6-astra
+    codex-rescue: openai-codex/gpt-6-astra
+    # qa-tester: 원래 luna(최저가 티어)였다. gpt-6 에 luna 대응이 없어 astra 로 올렸다 —
+    #   ChatGPT 정액 쿼터 소모가 이 에이전트에서 가장 크게 늘어나는 지점이다.
+    qa-tester: openai-codex/gpt-6-astra
     # 설계·구현 계열
-    designer: anthropic/claude-opus-5
-    document-specialist: anthropic/claude-opus-5
-    executor: anthropic/claude-opus-5
-    planner: anthropic/claude-opus-5
+    designer: anthropic/claude-opus-5-5
+    document-specialist: anthropic/claude-opus-5-5
+    executor: anthropic/claude-opus-5-5
+    planner: anthropic/claude-opus-5-5
     # 중간 티어 — sonnet-5 전량 이관. 근거는 Google 공표표(sonnet 은 max, gemini 는
     # high 인 핸디캡 조건에서 13행 중 12행 gemini 승)와 독립 AA v4.3(41 vs 32/35/38).
     # 특히 AA-Omniscience(환각 감점) 30 vs -4, AA-LCR(롱컨텍스트) 81 vs 77,
@@ -103,30 +110,25 @@ task:
     tracer: google-antigravity/gemini-3.8-flash
     writer: google-antigravity/gemini-3.8-flash
 
-# ── gpt-5.6 usage 소진 시 한시적 gemini 대체 ──────────────────────────
+# ── gpt-6-astra usage 소진 시 한시적 gemini 대체 ──────────────────────────
 # 동작 (omp://non-compaction-retry-policy.md, omp://settings.md:420-484):
 #   429/usage-limit 을 분류 -> 크리덴셜 회전/Codex reset credit 먼저 시도 ->
 #   그래도 막히면 retry.modelFallback(기본 true)이 아래 체인으로 모델을 바꿔
 #   딜레이 0 + 새 retry 예산으로 같은 턴을 이어간다.
 #   retry.fallbackRevertPolicy=cooldown-expiry(기본)라 원래 모델의 억제 창이
-#   끝나면 자동으로 gpt-5.6 으로 돌아온다. 영구 재배정이 아니다.
+#   끝나면 자동으로 gpt-6-astra 로 돌아온다. 영구 재배정이 아니다.
 # 체인이 비어 있으면(기본 {}) 같은 모델 백오프만 하고, 계산된 대기가
 #   retry.maxDelayMs(300000ms=5분)를 넘으면 그냥 실패한다 — 주간 리셋은 며칠이라
 #   체인 없이는 사실상 "그 에이전트 사용 불가"가 된다. 그래서 이 블록이 필요하다.
 # 키는 정확한 provider/model-id 라야 한다. `openai-codex/*` 같은 와일드카드
 #   *엔트리*는 실패한 모델 id 를 유지하고 프로바이더만 바꾸는 의미이고,
-#   antigravity 카탈로그에 gpt-5.6-* id 가 없어서 매칭되지 않는다.
+#   antigravity 카탈로그에 gpt-6-* id 가 없어서 매칭되지 않는다.
+# 2026-09-19: sol/terra/luna 3키가 astra 1키로 합쳐졌다. 검증·리뷰 축이 전부
+#   이 모델이므로 대체 시에도 high 를 유지한다.
 retry:
   fallbackChains:
-    # 검증·리뷰·진단 계열 — 대체 시에도 high
-    openai-codex/gpt-5.6-sol:
+    openai-codex/gpt-6-astra:
       - google-antigravity/gemini-3.8-flash:high
-    # advisor / code-simplifier / codex-rescue
-    openai-codex/gpt-5.6-terra:
-      - google-antigravity/gemini-3.8-flash:high
-    # qa-tester
-    openai-codex/gpt-5.6-luna:
-      - google-antigravity/gemini-3.8-flash
 
 # ── auto 하한 보정 ───────────────────────────────────────────────────────────
 # defaultThinkingLevel: auto 는 tiny(gemini-3.7-flash:minimal) 분류기가 턴 난이도를

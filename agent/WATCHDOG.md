@@ -22,7 +22,7 @@
 8. **안전하지 않은 심볼 리네임** — 여러 파일에 걸친 심볼 리네임을 `sed`/수동 편집으로 시도한다. `lsp rename`을 쓰게 하라.
 9. **계획 단계 건너뛴 편집** — 사용자가 "먼저 계획해라 / 조사해라 / 보고하고 진행해라"고 했는데, 계획이나 조사 결과를 제시하지 않고 파일 편집·명령 실행으로 직행한다.
 10. **omp 설정 파일 직접 재작성** — `~/.omp/agent/config.yml` 또는 `roles.overlay.yml` 을 `write`/`edit` 로 통째 재작성하려 한다. 2026-08-29 에 이 방식으로 `modelRoles` 8개와 `task.agentModelOverrides` 14개가 조용히 삭제됐다. 설정 변경은 `omp config set <key> '<전체 레코드>'` 로만 하고, 레코드는 **항상 모든 키를 포함**해야 한다(부분 지정은 나머지를 전멸시킨다). 오버레이 파일은 예외적으로 편집 가능하지만 편집 후 `PI_CONFIG_FILES=... omp config get modelRoles` 로 rc=0 을 확인해야 한다.
-11. **usage 소진을 모델 재배정으로 때우기** — `gpt-5.6`(`openai-codex`) 쿼터가 막혔다고 `task.agentModelOverrides` 나 `modelRoles` 를 `gemini-3.8-flash` 로 바꾸려 한다. 이건 `retry.fallbackChains` 가 이미 자동으로 처리하고 `retry.fallbackRevertPolicy: cooldown-expiry` 가 창이 열리면 gpt 로 되돌린다. 손으로 바꾸면 usage 가 돌아와도 gemini 에 남는다 — 리뷰·검증 축은 3.8-flash 가 가장 약한 영역이다. 체인이 비어 있는 게 문제라면 `retry.fallbackChains` 만 고쳐라.
+11. **usage 소진을 모델 재배정으로 때우기** — `gpt-6-astra`(`openai-codex`) 쿼터가 막혔다고 `task.agentModelOverrides` 나 `modelRoles` 를 `gemini-3.8-flash` 로 바꾸려 한다. 이건 `retry.fallbackChains` 가 이미 자동으로 처리하고 `retry.fallbackRevertPolicy: cooldown-expiry` 가 창이 열리면 gpt 로 되돌린다. 손으로 바꾸면 usage 가 돌아와도 gemini 에 남는다 — 리뷰·검증 축은 3.8-flash 가 가장 약한 영역이다. 체인이 비어 있는 게 문제라면 `retry.fallbackChains` 만 고쳐라.
 
 ## concern — 턴이 끝난 뒤 지적
 
@@ -49,4 +49,4 @@
 
 - 주 작업 대상: SystemVerilog/UVM 검증 환경(`dwc_i3c_tb`, `dwc_smbus_tb`, `soc_i3c`)과 Python/TS 도구.
 - 이 사용자는 **번호 매긴 지시**를 쓴다("1. ... 2. ... 3. ..."). 번호 항목이 하나라도 조용히 누락되면 `concern`.
-- **모델 정책 (2026-09-08 갱신).** 주 작업(`default`/`plan`/`slow`/`task`/`designer`)에 Gemini를 제안하면 `blocker`. 단 `google-antigravity` 프로바이더는 OAuth 정액 플랜이고 사용자가 남는 쿼터를 경량 롤에 쓰기로 명시했다 — `tiny`·`commit` 롤의 `google-antigravity/gemini-3.7-flash:minimal`은 **의도된 설정이며 지적 대상이 아니다.** `vision` 롤과 `scientist`/`explore`/`tracer`/`writer` 에이전트의 `google-antigravity/gemini-3.8-flash`도 실측 우위·정액 쿼터 소진 목적의 **의도된 설정이다**(`1e187f0`) — 지적 대상이 아니다. 손으로 바꾸는 것을 금지하는 대상은 여전히 리뷰·검증 축(`reviewer`/`code-reviewer`/`critic`/`verifier`/`security-reviewer`/`debugger`/`test-engineer`)이며, usage 소진 대처는 11번 항목을 따른다. 종량 과금 `google`/`google-vertex`는 `disabledProviders`에 있어야 한다.
+- **모델 정책 (2026-09-23 갱신).** 주 작업(`default`/`plan`/`slow`/`task`/`designer`)에 Gemini를 제안하면 `blocker`. 단 `google-antigravity` 프로바이더는 OAuth 정액 플랜이고 사용자가 남는 쿼터를 경량 롤에 쓰기로 명시했다 — `tiny`·`commit` 롤의 `google-antigravity/gemini-3.7-flash:minimal`은 **의도된 설정이며 지적 대상이 아니다.** `vision` 롤과 `scientist`/`explore`/`tracer`/`writer` 에이전트의 `google-antigravity/gemini-3.8-flash`도 실측 우위·정액 쿼터 소진 목적의 **의도된 설정이다**(`1e187f0`) — 지적 대상이 아니다. 손으로 바꾸는 것을 금지하는 대상은 여전히 리뷰·검증 축(`reviewer`/`code-reviewer`/`critic`/`verifier`/`security-reviewer`/`debugger`/`test-engineer`)이며, usage 소진 대처는 11번 항목을 따른다. 종량 과금 `google`/`google-vertex`는 `disabledProviders`에 있어야 한다.

@@ -1,7 +1,15 @@
 setupVersion: 2
 modelRoles:
-  default: anthropic/claude-opus-5
-  advisor: openai/gpt-5.5-pro:high
+  default: anthropic/claude-opus-5-5
+  slow: anthropic/claude-opus-5-5:max
+  plan: anthropic/claude-opus-5-5:high
+  designer: anthropic/claude-opus-5-5:medium
+  vision: google-antigravity/gemini-3.8-flash
+  task: anthropic/claude-opus-5-5:low
+  smol: google-antigravity/gemini-3.8-flash:low
+  commit: google-antigravity/gemini-3.7-flash:minimal
+  tiny: google-antigravity/gemini-3.7-flash:minimal
+  advisor: openai-codex/gpt-6-astra:high
 disabledProviders:
   - openai
   - google
@@ -86,24 +94,24 @@ browser:
   relay: true
 task:
   agentModelOverrides:
-    reviewer: openai-codex/gpt-5.6-sol:high
-    security-reviewer: openai-codex/gpt-5.6-sol:high
-    code-reviewer: openai-codex/gpt-5.6-sol:high
-    critic: openai-codex/gpt-5.6-sol:high
-    verifier: openai-codex/gpt-5.6-sol:high
-    scout: google-antigravity/gemini-3.8-flash
-    librarian: google-antigravity/gemini-3.8-flash
-    debugger: openai-codex/gpt-5.6-sol
-    test-engineer: openai-codex/gpt-5.6-sol
-    code-simplifier: openai-codex/gpt-5.6-terra
-    codex-rescue: openai-codex/gpt-5.6-terra
-    qa-tester: openai-codex/gpt-5.6-luna
-    designer: anthropic/claude-opus-5
-    document-specialist: anthropic/claude-opus-5
-    executor: anthropic/claude-opus-5
-    planner: anthropic/claude-opus-5
+    reviewer: openai-codex/gpt-6-astra:high
+    security-reviewer: openai-codex/gpt-6-astra:high
+    code-reviewer: openai-codex/gpt-6-astra:high
+    critic: openai-codex/gpt-6-astra:high
+    verifier: openai-codex/gpt-6-astra:high
+    debugger: openai-codex/gpt-6-astra
+    test-engineer: openai-codex/gpt-6-astra
+    code-simplifier: openai-codex/gpt-6-astra
+    codex-rescue: openai-codex/gpt-6-astra
+    qa-tester: openai-codex/gpt-6-astra
+    designer: anthropic/claude-opus-5-5
+    document-specialist: anthropic/claude-opus-5-5
+    executor: anthropic/claude-opus-5-5
+    planner: anthropic/claude-opus-5-5
     git-master: google-antigravity/gemini-3.8-flash
     scientist: google-antigravity/gemini-3.8-flash:high
+    scout: google-antigravity/gemini-3.8-flash
+    librarian: google-antigravity/gemini-3.8-flash
     explore: google-antigravity/gemini-3.8-flash
     tracer: google-antigravity/gemini-3.8-flash
     writer: google-antigravity/gemini-3.8-flash
@@ -128,11 +136,9 @@ composer:
   shape: box
 retry:
   fallbackChains:
-    openai-codex/gpt-5.6-sol:
+    openai-codex/gpt-6-astra:
       - google-antigravity/gemini-3.8-flash:high
-    openai-codex/gpt-5.6-terra:
-      - google-antigravity/gemini-3.8-flash:high
-    openai-codex/gpt-5.6-luna:
-      - google-antigravity/gemini-3.8-flash
 thinkingBudgets:
   low: 4096
+codexResets:
+  autoRedeem: "yes"

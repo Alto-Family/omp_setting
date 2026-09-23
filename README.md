@@ -74,21 +74,22 @@ omp는 `.claude/agents`를 **의도적으로 무시**한다(프론트매터 스�
   rc=0 + 롤 10개가 나오면 OK. 스택트레이스면 즉시 되돌린다. CRASH 조건: 비-매핑 루트, 들여쓰기 오류, 탭 문자.
 - 오버레이에 넣은 키는 `/agents` 허브나 `omp config set`으로 못 바꾼다(조용히 무시된다). 새 에이전트 추가는 정상 동작한다 — 병합은 키 단위 딥 머지.
 
-## 규칙: gpt-5.6 usage 소진 시 gemini-3.8-flash 한시 대체
+## 규칙: gpt-6-astra usage 소진 시 gemini-3.8-flash 한시 대체
 
-`reviewer`/`code-reviewer`/`security-reviewer`/`critic`/`verifier`/`debugger`/`test-engineer`는
-`openai-codex/gpt-5.6-sol`, `code-simplifier`/`codex-rescue`와 `advisor` 롤은 `gpt-5.6-terra`,
-`qa-tester`는 `gpt-5.6-luna`를 쓴다. ChatGPT Plus 정액이라 5시간/7일 창이 막히면 이 에이전트들이
-전부 죽는다.
+`reviewer`/`code-reviewer`/`security-reviewer`/`critic`/`verifier`/`debugger`/`test-engineer`/
+`code-simplifier`/`codex-rescue`/`qa-tester`와 `advisor` 롤은 전부 `openai-codex/gpt-6-astra`를 쓴다.
+ChatGPT Plus 정액이라 5시간/7일 창이 막히면 이 에이전트들이 전부 죽는다.
+
+> 2026-09-19: gpt-6 세대는 카탈로그에 **`gpt-6-astra` 하나뿐**이다(`gpt-6-sol`/`terra`/`luna` 없음).
+> 5.6의 sol/terra/luna 3티어가 한 모델로 합쳐졌으므로 `qa-tester` 같은 저비용 티어도 최상위 단가를
+> 쓴다 — 쿼터 소모가 그만큼 빨라진다. 티어 분리가 필요하면 `gpt-5.6-*`로 되돌려라(카탈로그에 남아 있다).
 
 **이건 손으로 바꾸지 마라. omp가 자동으로 처리한다.** `retry.fallbackChains`가 그 계약이다:
 
 ```yaml
 retry:
   fallbackChains:
-    openai-codex/gpt-5.6-sol:   [google-antigravity/gemini-3.8-flash:high]
-    openai-codex/gpt-5.6-terra: [google-antigravity/gemini-3.8-flash:high]
-    openai-codex/gpt-5.6-luna:  [google-antigravity/gemini-3.8-flash]
+    openai-codex/gpt-6-astra: [google-antigravity/gemini-3.8-flash:high]
 ```
 
 동작 (`omp://non-compaction-retry-policy.md`, `omp://settings.md:420-484`):
@@ -97,7 +98,7 @@ retry:
 2. 그래도 막히면 `retry.modelFallback`(기본 `true`)이 위 체인의 모델로 **딜레이 0 + 새 retry 예산**으로
    같은 턴을 이어간다.
 3. `retry.fallbackRevertPolicy: cooldown-expiry`(기본)라 원래 모델의 억제 창이 끝나면
-   **자동으로 gpt-5.6으로 복귀**한다. 영구 재배정이 아니다.
+   **자동으로 gpt-6-astra로 복귀**한다. 영구 재배정이 아니다.
 
 체인을 비워 두면(기본 `{}`) 같은 모델 백오프만 하고, 계산된 대기가 `retry.maxDelayMs`(300000ms=5분)를
 넘으면 그대로 실패한다. 주간 리셋은 며칠 단위라 **체인이 없으면 그 에이전트는 실질적으로 사용 불가**가 된다.
@@ -105,7 +106,7 @@ retry:
 제약:
 
 - 키는 **정확한 `provider/model-id`**여야 한다. `openai-codex/*` 같은 와일드카드 *엔트리*는
-  "실패한 모델 id를 유지하고 프로바이더만 바꾼다"는 의미이고, antigravity 카탈로그에 `gpt-5.6-*` id가
+  "실패한 모델 id를 유지하고 프로바이더만 바꾼다"는 의미이고, antigravity 카탈로그에 `gpt-6-*` id가
   없어서 매칭되지 않는다.
 - 체인이 잘못되면 startup에서 config warning으로 보고된다 — 편집 후 세션을 한 번 띄워 확인한다.
 - 현재 쿼터는 `omp usage`로 본다(계정·창별 사용률과 리셋 시각).
