@@ -77,8 +77,8 @@ omp는 `.claude/agents`를 **의도적으로 무시**한다(프론트매터 스�
 ## 규칙: gpt-6 usage 소진 시 gemini-3.8-flash 한시 대체
 
 `reviewer`/`code-reviewer`/`security-reviewer`/`critic`/`verifier`/`debugger`/`test-engineer`/
-`code-simplifier`/`codex-rescue`/`qa-tester` 에이전트는 `openai-codex/gpt-6-sol`, `advisor` 롤은
-`openai-codex/gpt-6-astra`를 쓴다. ChatGPT Plus 정액이라 5시간/7일 창이 막히면 이 에이전트들이 전부 죽는다.
+`code-simplifier`/`codex-rescue`/`qa-tester` 에이전트와 `plan`·`advisor` 롤은 `openai-codex/gpt-6-sol`을 쓴다
+(`advisor`만 `:high`, 나머지는 effort 접미사 없음). ChatGPT Plus 정액이라 5시간/7일 창이 막히면 이 에이전트들이 전부 죽는다.
 
 > 2026-09-24: 09-19 에는 gpt-6 세대가 `gpt-6-astra` 하나뿐이라 에이전트 10개를 전부 astra 로 올렸고
 > 정액 쿼터가 금방 찼다. 이후 카탈로그에 `gpt-6-sol`/`gpt-6-luna` 가 등장해 에이전트 10개를 `gpt-6-sol` 로 내렸다.
@@ -89,7 +89,6 @@ omp는 `.claude/agents`를 **의도적으로 무시**한다(프론트매터 스�
 retry:
   fallbackChains:
     openai-codex/gpt-6-sol: [google-antigravity/gemini-3.8-flash:high]
-    openai-codex/gpt-6-astra: [google-antigravity/gemini-3.8-flash:high]
 ```
 
 동작 (`omp://non-compaction-retry-policy.md`, `omp://settings.md:420-484`):
@@ -98,7 +97,7 @@ retry:
 2. 그래도 막히면 `retry.modelFallback`(기본 `true`)이 위 체인의 모델로 **딜레이 0 + 새 retry 예산**으로
    같은 턴을 이어간다.
 3. `retry.fallbackRevertPolicy: cooldown-expiry`(기본)라 원래 모델의 억제 창이 끝나면
-   **자동으로 gpt-6-astra로 복귀**한다. 영구 재배정이 아니다.
+   **자동으로 gpt-6-sol로 복귀**한다. 영구 재배정이 아니다.
 
 체인을 비워 두면(기본 `{}`) 같은 모델 백오프만 하고, 계산된 대기가 `retry.maxDelayMs`(300000ms=5분)를
 넘으면 그대로 실패한다. 주간 리셋은 며칠 단위라 **체인이 없으면 그 에이전트는 실질적으로 사용 불가**가 된다.

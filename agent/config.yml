@@ -2,14 +2,14 @@ setupVersion: 2
 modelRoles:
   default: anthropic/claude-opus-5-5
   slow: anthropic/claude-opus-5-5:max
-  plan: anthropic/claude-opus-5-5:high
+  plan: openai-codex/gpt-6-sol
   designer: anthropic/claude-opus-5-5:medium
   vision: google-antigravity/gemini-3.8-flash
   task: anthropic/claude-opus-5-5:low
   smol: google-antigravity/gemini-3.8-flash:low
-  commit: google-antigravity/gemini-3.7-flash:minimal
+  commit: google-antigravity/gemini-3.8-flash:minimal
   tiny: google-antigravity/gemini-3.7-flash:minimal
-  advisor: openai-codex/gpt-6-astra:high
+  advisor: openai-codex/gpt-6-sol:high
 disabledProviders:
   - openai
   - google
@@ -94,11 +94,11 @@ browser:
   relay: true
 task:
   agentModelOverrides:
-    reviewer: openai-codex/gpt-6-sol:high
-    security-reviewer: openai-codex/gpt-6-sol:high
-    code-reviewer: openai-codex/gpt-6-sol:high
-    critic: openai-codex/gpt-6-sol:high
-    verifier: openai-codex/gpt-6-sol:high
+    reviewer: openai-codex/gpt-6-sol
+    security-reviewer: openai-codex/gpt-6-sol
+    code-reviewer: openai-codex/gpt-6-sol
+    critic: openai-codex/gpt-6-sol
+    verifier: openai-codex/gpt-6-sol
     debugger: openai-codex/gpt-6-sol
     test-engineer: openai-codex/gpt-6-sol
     code-simplifier: openai-codex/gpt-6-sol
@@ -107,7 +107,9 @@ task:
     designer: anthropic/claude-opus-5-5
     document-specialist: anthropic/claude-opus-5-5
     executor: anthropic/claude-opus-5-5
-    planner: anthropic/claude-opus-5-5
+    planner: openai-codex/gpt-6-sol
+    analyst: openai-codex/gpt-6-sol
+    architect: openai-codex/gpt-6-sol
     git-master: google-antigravity/gemini-3.8-flash
     scientist: google-antigravity/gemini-3.8-flash:high
     scout: google-antigravity/gemini-3.8-flash
@@ -137,8 +139,6 @@ composer:
 retry:
   fallbackChains:
     openai-codex/gpt-6-sol:
-      - google-antigravity/gemini-3.8-flash:high
-    openai-codex/gpt-6-astra:
       - google-antigravity/gemini-3.8-flash:high
 codexResets:
   autoRedeem: "yes"
