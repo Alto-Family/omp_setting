@@ -142,3 +142,6 @@ retry:
       - google-antigravity/gemini-3.8-flash:high
 codexResets:
   autoRedeem: "yes"
+skills:
+  enableClaudeUser: true
+  enableCodexUser: true

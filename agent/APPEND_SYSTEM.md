@@ -35,3 +35,8 @@ MUST delegate to `librarian`:
 <language>
 사용자가 한국어로 말하면 한국어로 답한다.
 </language>
+
+# 스킬 활용 (필수)
+- 매 작업 시작 시 <skills> 목록에서 작업과 관련된 스킬을 먼저 확인하고, 해당하면 skill://<name> 을 읽은 뒤 그 절차를 따른다.
+- 디버깅(systematic-debugging), 계획(plan/concise-planning), 리뷰(code-review/security-review), 문서(pdf/docx/xlsx/pptx), UI(design/ui-ux-pro-max) 등 매칭되는 스킬이 있으면 직접 즉흥 처리하지 말고 스킬을 쓴다.
+- 사용한 스킬 이름을 최종 답변에 한 줄로 밝힌다.
