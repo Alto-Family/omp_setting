@@ -66,25 +66,22 @@ modelRoles:
 task:
   agentModelOverrides:
     # 검증·리뷰 계열 — 최상위 추론 티어
-    # 2026-09-19: openai-codex 의 gpt-6 세대는 카탈로그에 gpt-6-astra **하나뿐**이다
-    #   (gpt-6-sol/terra/luna 는 존재하지 않는다 — `omp models refresh` 후 확인).
-    #   그래서 5.6 의 sol/terra/luna 3티어가 astra 한 모델로 합쳐졌다.
-    #   티어 분리를 되살리려면 이 블록에서 gpt-5.6-* 로 되돌려라.
-    reviewer: openai-codex/gpt-6-astra:high
-    security-reviewer: openai-codex/gpt-6-astra:high
-    code-reviewer: openai-codex/gpt-6-astra:high
-    critic: openai-codex/gpt-6-astra:high
-    verifier: openai-codex/gpt-6-astra:high
+    # 2026-09-24: gpt-6-sol/luna 가 카탈로그에 등장(`omp models refresh`). 09-19 에는
+    #   astra 하나뿐이라 전부 astra 로 올렸는데 정액 쿼터가 금방 찼다 -> 에이전트 10개를
+    #   전부 gpt-6-sol 로 내림. advisor 롤은 astra 유지(롤이라 이 블록 밖).
+    reviewer: openai-codex/gpt-6-sol:high
+    security-reviewer: openai-codex/gpt-6-sol:high
+    code-reviewer: openai-codex/gpt-6-sol:high
+    critic: openai-codex/gpt-6-sol:high
+    verifier: openai-codex/gpt-6-sol:high
     # 진단·테스트 계열 — effort 는 auto 에 맡긴다
     # NOTE: 272K ctx 다. 1M 컨텍스트가 필요하면 disabledProviders 에서 openai 를
     #       빼고 openai/* 계열을 써야 한다(그 프로바이더는 bashrc 의 Ollama env 로 401).
-    debugger: openai-codex/gpt-6-astra
-    test-engineer: openai-codex/gpt-6-astra
-    code-simplifier: openai-codex/gpt-6-astra
-    codex-rescue: openai-codex/gpt-6-astra
-    # qa-tester: 원래 luna(최저가 티어)였다. gpt-6 에 luna 대응이 없어 astra 로 올렸다 —
-    #   ChatGPT 정액 쿼터 소모가 이 에이전트에서 가장 크게 늘어나는 지점이다.
-    qa-tester: openai-codex/gpt-6-astra
+    debugger: openai-codex/gpt-6-sol
+    test-engineer: openai-codex/gpt-6-sol
+    code-simplifier: openai-codex/gpt-6-sol
+    codex-rescue: openai-codex/gpt-6-sol
+    qa-tester: openai-codex/gpt-6-sol
     # 설계·구현 계열
     designer: anthropic/claude-opus-5-5
     document-specialist: anthropic/claude-opus-5-5
@@ -123,9 +120,11 @@ task:
 # 키는 정확한 provider/model-id 라야 한다. `openai-codex/*` 같은 와일드카드
 #   *엔트리*는 실패한 모델 id 를 유지하고 프로바이더만 바꾸는 의미이고,
 #   antigravity 카탈로그에 gpt-6-* id 가 없어서 매칭되지 않는다.
-# 2026-09-19: sol/terra/luna 3키가 astra 1키로 합쳐졌다. 검증·리뷰 축이 전부
-#   이 모델이므로 대체 시에도 high 를 유지한다.
+# 2026-09-24: 에이전트는 gpt-6-sol, advisor 롤은 gpt-6-astra 라 두 키 모두 둔다.
+#   검증·리뷰 축이므로 대체 시에도 high 를 유지한다.
 retry:
   fallbackChains:
+    openai-codex/gpt-6-sol:
+      - google-antigravity/gemini-3.8-flash:high
     openai-codex/gpt-6-astra:
       - google-antigravity/gemini-3.8-flash:high

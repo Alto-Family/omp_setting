@@ -94,16 +94,16 @@ browser:
   relay: true
 task:
   agentModelOverrides:
-    reviewer: openai-codex/gpt-6-astra:high
-    security-reviewer: openai-codex/gpt-6-astra:high
-    code-reviewer: openai-codex/gpt-6-astra:high
-    critic: openai-codex/gpt-6-astra:high
-    verifier: openai-codex/gpt-6-astra:high
-    debugger: openai-codex/gpt-6-astra
-    test-engineer: openai-codex/gpt-6-astra
-    code-simplifier: openai-codex/gpt-6-astra
-    codex-rescue: openai-codex/gpt-6-astra
-    qa-tester: openai-codex/gpt-6-astra
+    reviewer: openai-codex/gpt-6-sol:high
+    security-reviewer: openai-codex/gpt-6-sol:high
+    code-reviewer: openai-codex/gpt-6-sol:high
+    critic: openai-codex/gpt-6-sol:high
+    verifier: openai-codex/gpt-6-sol:high
+    debugger: openai-codex/gpt-6-sol
+    test-engineer: openai-codex/gpt-6-sol
+    code-simplifier: openai-codex/gpt-6-sol
+    codex-rescue: openai-codex/gpt-6-sol
+    qa-tester: openai-codex/gpt-6-sol
     designer: anthropic/claude-opus-5-5
     document-specialist: anthropic/claude-opus-5-5
     executor: anthropic/claude-opus-5-5
@@ -136,6 +136,8 @@ composer:
   shape: box
 retry:
   fallbackChains:
+    openai-codex/gpt-6-sol:
+      - google-antigravity/gemini-3.8-flash:high
     openai-codex/gpt-6-astra:
       - google-antigravity/gemini-3.8-flash:high
 codexResets:
