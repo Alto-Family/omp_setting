@@ -138,7 +138,5 @@ retry:
   fallbackChains:
     openai-codex/gpt-6-astra:
       - google-antigravity/gemini-3.8-flash:high
-thinkingBudgets:
-  low: 4096
 codexResets:
   autoRedeem: "yes"
