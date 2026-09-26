@@ -140,6 +140,13 @@ retry:
   fallbackChains:
     openai-codex/gpt-6-sol:
       - google-antigravity/gemini-3.8-flash:high
+    # advisor 전용: Gemini 는 advisor 경로에서만 429(RESOURCE_EXHAUSTED)로 100% 실패(2026-09-26 재현)
+    #   -> advisor 는 sonnet-5 max 로 대체. advisor 의 정확한 셀렉터(:high 포함)로 키를 걸어야
+    #   모델 키(gemini 체인)보다 먼저 매칭된다. advisor 롤 키는 그 다음 안전망.
+    openai-codex/gpt-6-sol:high:
+      - anthropic/claude-sonnet-5:max
+    advisor:
+      - anthropic/claude-sonnet-5:max
 codexResets:
   autoRedeem: "yes"
 skills:
