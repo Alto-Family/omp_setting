@@ -145,3 +145,7 @@ retry:
 skills:
   enableClaudeUser: true
   enableCodexUser: true
+
+# 2026-09-27: 입력 중 옆에 뜨는 추천 단어(ghost text) 끄기 — 사용자 요청, 모든 세션 고정.
+spelling:
+  autocomplete: "off"
