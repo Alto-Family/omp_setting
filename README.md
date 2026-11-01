@@ -9,9 +9,10 @@
 | 이 저장소 | 설치 위치 | 역할 |
 |---|---|---|
 | `agent/config.yml` | `~/.omp/agent/config.yml` | global 설정. `modelRoles`, `disabledProviders`(종량 과금 프로바이더 전면 차단), `task.agentModelOverrides`, `compaction.methodOrder`, `advisor`, `statusLine` |
-| `agent/roles.overlay.yml` | `~/.omp/agent/roles.overlay.yml` | `PI_CONFIG_FILES` 오버레이. settings API에서 읽기 전용이라 마이그레이션·`omp setup`·에이전트의 config 재작성이 못 건드린다. `modelRoles` 10개 + `task.agentModelOverrides` 21개를 고정 |
+| `agent/roles.overlay.yml` | `~/.omp/agent/roles.overlay.yml` | `PI_CONFIG_FILES` 오버레이. settings API에서 읽기 전용이라 마이그레이션·`omp setup`·에이전트의 config 재작성이 못 건드린다. `modelRoles` 10개 + `task.agentModelOverrides` 23개 + `retry.fallbackChains`를 고정 |
 | `agent/APPEND_SYSTEM.md` | `~/.omp/agent/APPEND_SYSTEM.md` | 상시 시스템 프롬프트 추가분. 탐색을 `scout`/`librarian`으로 강제 위임 + 툴 규율(lsp/ast_edit/glob/grep) + 검증 의무 |
 | `agent/WATCHDOG.md` | `~/.omp/agent/WATCHDOG.md` | advisor 전용 스코프 가드. `blocker` 10종 / `concern` 4종으로 한정, 침묵이 기본값 |
+| `agent/WATCHDOG.yml` | `~/.omp/agent/WATCHDOG.yml` | advisor 로스터. `Turn guard`(gemini-4-argon, 매 턴, 비동기) + `Final verifier`(gpt-6.1-sol:high, 최종 응답 시 1회, strict). 이 파일이 있으면 `modelRoles.advisor` 단일 advisor 대신 로스터가 쓰인다 |
 | `agent/agents/*.md` | `~/.omp/agent/agents/` | 커스텀 task 에이전트 20개. `task.agentModelOverrides`가 이름으로 모델을 라우팅하는 대상 본체. **없으면 배정표만 있고 에이전트는 안 뜬다** (번들 5개만 보임) |
 | `agent/extensions/*.ts` | `~/.omp/agent/extensions/` | 전역 확장. `omp-setting-sync.ts`(세션 시작 시 이 repo를 pull→적용), `usage-toolbar.ts`. 파일 존재만으로 auto-discovery — config 등록 불필요 |
 | `shell/bashrc.omp-overlay-guard.sh` | `~/.bashrc` 말미에 소스/붙여넣기 | 오버레이 파일이 **존재할 때만** `PI_CONFIG_FILES`를 설정한다. 없는 경로를 가리키면 omp가 startup에서 hard error로 죽는다 |
@@ -19,7 +20,7 @@
 ## 복원
 
 ```sh
-cp agent/config.yml agent/roles.overlay.yml agent/APPEND_SYSTEM.md agent/WATCHDOG.md ~/.omp/agent/
+cp agent/config.yml agent/roles.overlay.yml agent/APPEND_SYSTEM.md agent/WATCHDOG.md agent/WATCHDOG.yml ~/.omp/agent/
 mkdir -p ~/.omp/agent/agents ~/.omp/agent/extensions
 cp agent/agents/*.md ~/.omp/agent/agents/
 cp agent/extensions/*.ts ~/.omp/agent/extensions/
