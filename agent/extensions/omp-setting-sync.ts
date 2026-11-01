@@ -40,8 +40,15 @@ const DIRS: ReadonlyArray<{ dir: string; suffixes: readonly string[] }> = [
   { dir: "agents", suffixes: [".md"] },
 ];
 
+// GIT_TERMINAL_PROMPT=0: 자격증명이 없거나 만료되면 git 이 /dev/tty 를 직접 열어 Username 을 묻는다.
+// 그러면 omp TUI 의 키 입력을 git 이 가로채고, timeout kill 뒤에는 tty 모드까지 망가져 입력이 영구히 죽는다.
 const git = (args: string[], cwd?: string) =>
-  exec("git", args, { cwd, timeout: 30_000, windowsHide: true, env: { ...process.env, GCM_INTERACTIVE: "never" } });
+  exec("git", args, {
+    cwd,
+    timeout: 30_000,
+    windowsHide: true,
+    env: { ...process.env, GCM_INTERACTIVE: "never", GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "" },
+  });
 
 async function syncRepo(): Promise<string> {
   if (!existsSync(join(REPO_DIR, ".git"))) {
