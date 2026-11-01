@@ -1,0 +1,23 @@
+# 2026-11-01: advisor 이중 리뷰어 (사용자 결정).
+# 배경: 최근 1주 Codex(Plus) 사용량의 71%가 advisor였다. 기본 cadence(reviewMode: turn)는
+#   도구 호출 라운드마다 리뷰해서 사용자 프롬프트 1건당 평균 22.9회 호출됐다.
+# 설계: 진행 중 조기 제동은 별도 Argon 주간 쿼터를 쓰는 gemini-4-argon 이 매 턴 맡고,
+#   검증은 GPT(최신 gpt-6.1-sol:high)가 최종 응답 시점에 한 번 몰아서 한다.
+#   GPT 한도 시에는 retry.fallbackChains 의 `openai-codex/gpt-6.1-sol:high` 키로 argon:high 대체.
+# 두 리뷰어 모두 WATCHDOG.md(스코프 가드)를 공통 기준으로 받는다.
+advisors:
+  - name: Turn guard
+    model: google-antigravity/gemini-4-argon
+    reviewMode: turn
+    syncBacklog: "off"
+
+  - name: Final verifier
+    model: openai-codex/gpt-6.1-sol:high
+    reviewMode: agent-end
+    syncBacklog: strict
+    instructions: |
+      최종 응답 시점의 검증자다. 이번 실행 전체를 보고 다음만 확인한다.
+      - 완료·수정·통과를 주장했는데 그것을 뒷받침하는 실제 도구 실행 결과가 없으면 concern.
+      - 사용자가 명시한 요구 항목이 빠졌거나 몰래 축소됐으면 concern.
+      - 결과를 깨뜨리는 명백한 정확성 결함(잘못된 경로, 반대로 된 조건, 깨진 설정 키)은 blocker.
+      스타일·설계 제안·리팩터링 권유는 하지 않는다. 문제가 없으면 침묵한다.
