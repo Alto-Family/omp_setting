@@ -12,7 +12,7 @@ advisors:
     syncBacklog: "off"
 
   - name: Final verifier
-    model: openai-codex/gpt-6.1-sol:high
+    model: openai-codex/gpt-6.2-sol:high
     reviewMode: agent-end
     syncBacklog: strict
     instructions: |
