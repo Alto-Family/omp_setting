@@ -1,0 +1,159 @@
+setupVersion: 3
+modelRoles:
+  default: anthropic/claude-opus-5-6
+  slow: anthropic/claude-fable-5-2:high
+  plan: openai-codex/gpt-6.2-sol
+  designer: anthropic/claude-opus-5-6:medium
+  vision: google-antigravity/gemini-4-argon
+  task: anthropic/claude-opus-5-6:low
+  smol: google-antigravity/gemini-3.8-flash:low
+  commit: google-antigravity/gemini-3.8-flash:minimal
+  tiny: anthropic/claude-haiku-5-5:low
+  advisor: openai-codex/gpt-6.2-sol:high
+disabledProviders:
+  - openai
+  - google
+  - google-vertex
+  - azure
+  - amazon-bedrock
+  - bedrock-mantle
+  - openrouter
+  - groq
+  - mistral
+  - xai
+  - aiand
+  - cerebras
+  - alibaba-token-plan
+  - alibaba-coding-plan
+  - baseten
+  - deepinfra
+  - deepseek
+  - siliconflow
+  - siliconflow-cn
+  - fireworks
+  - together
+  - coreweave
+  - nvidia
+  - devin
+  - gmi-cloud
+  - huggingface
+  - moonshot
+  - meta
+  - nanogpt
+  - novita
+  - venice
+  - vercel-ai-gateway
+  - cloudflare-ai-gateway
+  - litellm
+  - kilo
+  - zai
+  - zenmux
+  - zhipu-coding-plan
+  - umans
+  - qianfan
+  - synthetic
+  - minimax
+  - minimax-cn
+  - minimax-code
+  - minimax-code-cn
+  - sakana
+  - aimlapi
+  - gitlab-duo
+  - gitlab-duo-agent
+  - opencode-zen
+  - opencode-go
+  - firepass
+  - xiaomi
+  - xiaomi-token-plan-ams
+  - xiaomi-token-plan-cn
+  - xiaomi-token-plan-sgp
+  - yolo-auto
+statusLine:
+  preset: custom
+  leftSegments: []
+  rightSegments: []
+  segmentOptions:
+    model:
+      showThinkingLevel: true
+    path:
+      abbreviate: true
+      maxLength: 40
+      stripWorkPrefix: true
+    git:
+      showBranch: true
+      showStaged: true
+      showUnstaged: true
+      showUntracked: true
+defaultThinkingLevel: auto
+hideThinkingBlock: false
+dev:
+  autoqa: false
+browser:
+  relay: true
+task:
+  agentModelOverrides:
+    reviewer: openai-codex/gpt-6.2-sol
+    security-reviewer: openai-codex/gpt-6.2-sol
+    code-reviewer: openai-codex/gpt-6.2-sol
+    critic: openai-codex/gpt-6.2-sol
+    verifier: openai-codex/gpt-6.2-sol
+    debugger: openai-codex/gpt-6.2-sol
+    test-engineer: openai-codex/gpt-6.2-sol
+    code-simplifier: openai-codex/gpt-6.2-sol
+    codex-rescue: openai-codex/gpt-6.2-sol
+    qa-tester: openai-codex/gpt-6.2-sol
+    designer: anthropic/claude-opus-5-6
+    document-specialist: anthropic/claude-opus-5-6
+    executor: anthropic/claude-opus-5-6
+    planner: openai-codex/gpt-6.2-sol
+    analyst: openai-codex/gpt-6.2-sol
+    architect: openai-codex/gpt-6.2-sol
+    git-master: google-antigravity/gemini-3.8-flash
+    scientist: google-antigravity/gemini-4-argon:high
+    scout: google-antigravity/gemini-3.8-flash
+    librarian: google-antigravity/gemini-3.8-flash
+    explore: google-antigravity/gemini-3.8-flash
+    tracer: google-antigravity/gemini-4-argon:high
+    writer: anthropic/claude-haiku-5-5
+  agentPrewalk:
+    analyst: "on"
+cycleOrder:
+  - tiny
+  - smol
+  - default
+  - slow
+compaction:
+  thresholdPercent: 30
+  handoffSaveToDisk: true
+  methodOrder:
+    - handoff
+    - remote
+    - soft
+advisor:
+  syncBacklog: "1"
+  enabled: true
+composer:
+  shape: box
+retry:
+  fallbackChains:
+    # 2026-11-01: GPT 대체는 전부 gemini-4-argon:high. 별도 Argon 주간 쿼터라 Claude·Gemini 일반 쿼터를
+    #   소모하지 않는다. advisor 경로 Gemini 429(upstream #11699)는 PR #13379(09-28 머지)로 해결.
+    #   :high 셀렉터 키는 모델 키보다 먼저 매칭된다.
+    openai-codex/gpt-6.2-sol:
+      - google-antigravity/gemini-4-argon:high
+    openai-codex/gpt-6.2-sol:high:
+      - google-antigravity/gemini-4-argon:high
+    advisor:
+      - google-antigravity/gemini-4-argon:high
+codexResets:
+  autoRedeem5h: "yes"
+  autoRedeemWeekly: "yes"
+skills:
+  enableClaudeUser: true
+  enableCodexUser: true
+spelling:
+  autocomplete: "off"
+update:
+  auto: true
+claudeResets:
+  autoRedeem5h: "yes"

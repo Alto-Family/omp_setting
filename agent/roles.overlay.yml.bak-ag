@@ -1,0 +1,157 @@
+# omp 설정 오버레이 — 에이전트가 config.yml 을 재작성해도 살아남는 층
+#
+# 왜 이 파일이 있나:
+#   2026-08-29 세션(-tmp/2026-08-29T15-34-19-909Z)이 `openai` 프로바이더 차단으로
+#   깨진 advisor 를 고치면서 ~/.omp/agent/config.yml 을 통째로 재작성했다.
+#   그 과정에서 modelRoles 10개 -> 2개, task.agentModelOverrides 21개 -> 7개로
+#   조용히 잘려나갔다. 결과: @smol -> opus-5 폴백, @tiny -> gemini-3.1-flash-lite,
+#   에이전트 14개가 모델 지정을 잃었다.
+#
+# 왜 이게 막아주나 (docs/config-usage.md:160,166):
+#   precedence: defaults <- global <- project <- PI_CONFIG_FILES <- --config <- runtime
+#   settings.set() 은 global 레이어만 쓴다. 오버레이는 settings API 에서 읽기 전용.
+#   => 마이그레이션도, `omp setup` 도, config.yml 을 직접 재작성하는 에이전트도
+#      이 파일을 건드릴 수 없고 우선순위는 더 높다.
+#
+# 병합 방식 (실측 확인):
+#   레코드는 **키 단위 딥 머지**다. 오버레이에 없는 키는 global 값이 그대로 살아남고,
+#   양쪽에 있는 키만 오버레이가 이긴다.
+#   => `/agents` 허브에서 **새** 에이전트를 추가하는 것은 정상 동작한다.
+#      아래에 이미 적힌 에이전트의 모델을 허브에서 바꾸면 조용히 무시된다.
+#      (확인 메시지는 성공으로 뜬다. 바꾸려면 이 파일을 고쳐라.)
+#
+# 규칙:
+#   - 이 파일에는 고정하고 싶은 키만 둔다. 넣는 순간 그 키는 UI/`omp config set`
+#     으로 못 바꾼다.
+#   - global config.yml 에도 같은 값을 유지한다. PI_CONFIG_FILES 를 읽지 않는
+#     경로(cron, 일부 IDE 터미널, `ssh host cmd`)를 위한 이중화다.
+#     global 갱신: omp config set <key> '{...전체 키...}'
+#     (부분 지정하면 나머지가 전멸한다 — global 쓰기는 레코드 통째 교체다)
+#   - 이 파일을 지우면 ~/.bashrc 의 가드가 env var 자체를 설정하지 않으므로
+#     global 값으로 안전하게 폴백한다. 하지만 `-f` 가드는 *부재*만 막는다.
+#   - !! 편집 후 반드시 검증한다. 문법이 깨지면 omp 가 아예 실행되지 않는다.
+#     PI_CONFIG_FILES=~/.omp/agent/roles.overlay.yml omp config get modelRoles
+#     rc=0 + 롤 10개가 출력되면 OK. 스택트레이스가 나오면 즉시 되돌린다.
+#     실측된 CRASH 조건: 비-매핑 루트(스칼라/리스트), 들여쓰기 오류, 탭 문자.
+#     안전한 조건(global 폴백): 빈 파일, 공백만, 주석만.
+
+modelRoles:
+  # default 는 effort 접미사를 붙이지 않는다 — `defaultThinkingLevel: auto` 가
+  # 턴 난이도를 분류해 low~xhigh 로 스스로 움직이게 두는 것이다.
+  # 실측(2026-09-18, /tmp/thinkprobe 세션 jsonl, 당시 opus-5): 접미사 없는 상태에서
+  #   "2+2?" -> thinkingLevel=low / 분산 트랜잭션 설계 질의 -> xhigh.
+  #   같은 질의에 :medium 을 붙이면 medium 으로 고정됐다(auto 무력화).
+  # 상한은 providers.autoThinkingMaxEffort: xhigh. max 는 ultrathink 전용.
+  # 아래 slow/plan/task/designer 등은 의도적 고정이므로 접미사를 유지한다.
+  # 2026-09-19: opus-5 -> opus-5-5 일괄 이관. 같은 1M ctx / 같은 effort 사다리에
+  #   단가는 더 싸다(in 4 vs 5, out 20 vs 25, cacheRead 0.2 vs 0.5).
+  # 2026-09-24 배정 원칙(사용자 지시): 메인 작업 = opus-5-5, 검증·충고·제안 = gpt-6-sol
+  #   (advisor 만 :high, 나머지는 effort 접미사 없음 = 기본), 가벼운 조사·경량 = gemini-3.8-flash.
+  #   그래서 plan(제안) -> gpt-6-sol, advisor -> gpt-6-sol:high, commit -> 3.8-flash.
+  # 2026-11-01 재분류(18.14.1, 신모델 반영): 검증 계열 gpt-6-sol -> gpt-6.1-sol(같은 단가, 500K ctx).
+  #   slow -> fable-5-1:high(별도 Fable 주간 쿼터), vision -> gemini-4-argon(별도 Argon 쿼터).
+  #   tiny: gemini-3.7-flash 가 카탈로그에서 사라져 롤이 깨졌다. auto-thinking 분류 실측
+  #   (쉬운 질의/어려운 설계 질의)에서 haiku-5-5:low 만 low/xhigh 로 정확했다
+  #   (3.5-flash-lite 둘 다 low 오분류, 3.8-flash·gpt-6-luna 는 어려운 질의 분류 실패).
+  #   advisor 실제 리뷰어 구성은 WATCHDOG.yml 로스터(argon 매 턴 + gpt-6.1-sol:high 최종)가 정한다.
+  # 2026-12-23 세대 교체(19.8.11): opus-5-5 -> opus-5-6(같은 단가, AA v5.1 65 로 1위),
+  #   fable-5-1 -> fable-5-2(단가 인하 10/50 -> 8/40), gpt-6.1-sol -> gpt-6.2-sol(같은 단가).
+  #   gpt-6.3-astra 는 8/40 으로 sol 의 4배라 Plus 5h 를 빨리 태워 배정하지 않았다. mythos-5-2 404.
+  default: anthropic/claude-opus-5-6
+  slow: anthropic/claude-fable-5-2:high
+  plan: openai-codex/gpt-6.2-sol
+  designer: anthropic/claude-opus-5-6:medium
+  # vision: 단발 이미지 판독. 3.8-flash 가 opus-5 를 실측으로 이긴 유일한 축이다
+  # (CharXiv 86.2 vs 83.7, LVBench 87.8 vs 75.4, 모델카드상 image recognition 개선).
+  # inspect_image.mode=auto 라 활성 모델이 이미지 입력을 가진 동안은 휴면 상태다.
+  vision: google-antigravity/gemini-4-argon
+  task: anthropic/claude-opus-5-6:low
+  # smol: sonnet-5 에서 이관. AA Intelligence Index v4.3 기준 3.8-flash(high) 41 vs
+  # sonnet-5 medium 28 / high 32 / xhigh 35 / max 38 — sonnet 은 max 를 써도 밑이다.
+  # 저노력 티어라 :low 로 맞췄다. 3.8 의 low 는 3.7 대비 퇴행 보고가 있어(simonw)
+  # 체감이 나쁘면 이 줄만 google-antigravity/gemini-3.7-flash 로 되돌린다.
+  smol: google-antigravity/gemini-3.8-flash:low
+  commit: google-antigravity/gemini-3.8-flash:minimal
+  tiny: anthropic/claude-haiku-5-5:low
+  advisor: openai-codex/gpt-6.2-sol:high
+
+task:
+  agentModelOverrides:
+    # 검증·리뷰 계열 — gpt-6-sol, effort 접미사 없음(:high 는 advisor 롤 전용)
+    # 2026-09-24: gpt-6-sol/luna 가 카탈로그에 등장(`omp models refresh`). 09-19 에는
+    #   astra 하나뿐이라 전부 astra 로 올렸는데 정액 쿼터가 금방 찼다 -> 전부 gpt-6-sol.
+    reviewer: openai-codex/gpt-6.2-sol
+    security-reviewer: openai-codex/gpt-6.2-sol
+    code-reviewer: openai-codex/gpt-6.2-sol
+    critic: openai-codex/gpt-6.2-sol
+    verifier: openai-codex/gpt-6.2-sol
+    # 진단·테스트 계열 — effort 는 auto 에 맡긴다
+    # NOTE: 272K ctx 다. 1M 컨텍스트가 필요하면 disabledProviders 에서 openai 를
+    #       빼고 openai/* 계열을 써야 한다(그 프로바이더는 bashrc 의 Ollama env 로 401).
+    debugger: openai-codex/gpt-6.2-sol
+    test-engineer: openai-codex/gpt-6.2-sol
+    code-simplifier: openai-codex/gpt-6.2-sol
+    codex-rescue: openai-codex/gpt-6.2-sol
+    qa-tester: openai-codex/gpt-6.2-sol
+    # 구현 계열 = opus-5-5 / 제안·충고 계열(planner/analyst/architect) = gpt-6-sol.
+    #   analyst/architect 는 프론트매터가 구 opus-5 라 여기서 덮어쓴다.
+    designer: anthropic/claude-opus-5-6
+    document-specialist: anthropic/claude-opus-5-6
+    executor: anthropic/claude-opus-5-6
+    planner: openai-codex/gpt-6.2-sol
+    analyst: openai-codex/gpt-6.2-sol
+    architect: openai-codex/gpt-6.2-sol
+    # 중간 티어 — sonnet-5 전량 이관. 근거는 Google 공표표(sonnet 은 max, gemini 는
+    # high 인 핸디캡 조건에서 13행 중 12행 gemini 승)와 독립 AA v4.3(41 vs 32/35/38).
+    # 특히 AA-Omniscience(환각 감점) 30 vs -4, AA-LCR(롱컨텍스트) 81 vs 77,
+    # AutomationBench 60% vs 32%, 출력 속도 293 vs 64 tok/s, 태스크당 $1.24 vs $1.79.
+    # 유일한 sonnet 우위는 AA-Briefcase xhigh 1273 vs 1202.
+    git-master: google-antigravity/gemini-3.8-flash
+    # scientist: 경계가 명확한 분석. vs opus-5 실측 우위 —
+    # Vals Finance Agent v2 61.4 vs 58.6, LABBench2 86.2 vs 84.2,
+    # BioMysteryBench(human-difficult) 56.5 vs 49.4.
+    scientist: google-antigravity/gemini-4-argon:high
+    scout: google-antigravity/gemini-3.8-flash
+    # librarian: 설치된 소스 인용이 본업이다. 로컬 대조 실측에서 3.8 은 의미는 맞히고
+    # 줄 번호를 4줄 틀렸다(ImageText.py:345-347, 실제 349-351). sonnet-5:low 는 정확했다.
+    # 그래도 환각 감점 지표가 압도적이라 이관했다 — 인용 줄 번호는 재확인하고 써라.
+    librarian: google-antigravity/gemini-3.8-flash
+    # 경량 — google-antigravity 정액 쿼터 소진용
+    explore: google-antigravity/gemini-3.8-flash
+    tracer: google-antigravity/gemini-4-argon:high
+    writer: anthropic/claude-haiku-5-5
+
+# ── gpt-6-sol usage 소진 시 한시적 gemini 대체 ──────────────────────────
+# 동작 (omp://non-compaction-retry-policy.md, omp://settings.md:420-484):
+#   429/usage-limit 을 분류 -> 크리덴셜 회전/Codex reset credit 먼저 시도 ->
+#   그래도 막히면 retry.modelFallback(기본 true)이 아래 체인으로 모델을 바꿔
+#   딜레이 0 + 새 retry 예산으로 같은 턴을 이어간다.
+#   retry.fallbackRevertPolicy=cooldown-expiry(기본)라 원래 모델의 억제 창이
+#   끝나면 자동으로 gpt-6-sol 로 돌아온다. 영구 재배정이 아니다.
+# 체인이 비어 있으면(기본 {}) 같은 모델 백오프만 하고, 계산된 대기가
+#   retry.maxDelayMs(300000ms=5분)를 넘으면 그냥 실패한다 — 주간 리셋은 며칠이라
+#   체인 없이는 사실상 "그 에이전트 사용 불가"가 된다. 그래서 이 블록이 필요하다.
+# 키는 정확한 provider/model-id 라야 한다. `openai-codex/*` 같은 와일드카드
+#   *엔트리*는 실패한 모델 id 를 유지하고 프로바이더만 바꾸는 의미이고,
+#   antigravity 카탈로그에 gpt-6-* id 가 없어서 매칭되지 않는다.
+# 2026-11-01: GPT 대체는 전부 gemini-4-argon:high. 별도 Argon 주간 쿼터라 Claude·Gemini 일반 쿼터를
+#   소모하지 않는다. advisor 경로 Gemini 429(upstream #11699)는 PR #13379(09-28 머지)로 해결,
+#   18.14.1 에서 advisor=argon/3.8-flash 실측 정상. :high 셀렉터 키는 모델 키보다 먼저 매칭된다.
+retry:
+  fallbackChains:
+    openai-codex/gpt-6.2-sol:
+      - google-antigravity/gemini-4-argon:high
+    openai-codex/gpt-6.2-sol:high:
+      - google-antigravity/gemini-4-argon:high
+    advisor:
+      - google-antigravity/gemini-4-argon:high
+
+# 2026-09-24: config.yml 재작성(09-18 이후)으로 skills.enableClaudeUser/enableCodexUser 가
+#   사라져 기본값 false 로 돌아가 ~/.claude 스킬이 전부 비활성화됐다. 재발 방지용 고정.
+skills:
+  enableClaudeUser: true
+  enableCodexUser: true
+
+# 2026-09-27: 입력 중 옆에 뜨는 추천 단어(ghost text) 끄기 — 사용자 요청, 모든 세션 고정.
+spelling:
+  autocomplete: "off"

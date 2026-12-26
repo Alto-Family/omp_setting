@@ -7,7 +7,7 @@
 # 두 리뷰어 모두 WATCHDOG.md(스코프 가드)를 공통 기준으로 받는다.
 advisors:
   - name: Turn guard
-    model: google-antigravity/gemini-4-argon
+    model: openai-codex/gpt-6.2-sol
     reviewMode: turn
     syncBacklog: "off"
 
