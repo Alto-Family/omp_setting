@@ -12,6 +12,7 @@
 | `agent/roles.overlay.yml` | `~/.omp/agent/roles.overlay.yml` | `PI_CONFIG_FILES` 오버레이. settings API에서 읽기 전용이라 마이그레이션·`omp setup`·에이전트의 config 재작성이 못 건드린다. `modelRoles` 10개 + `task.agentModelOverrides` 21개를 고정 |
 | `agent/APPEND_SYSTEM.md` | `~/.omp/agent/APPEND_SYSTEM.md` | 상시 시스템 프롬프트 추가분. 탐색을 `scout`/`librarian`으로 강제 위임 + 툴 규율(lsp/ast_edit/glob/grep) + 검증 의무 |
 | `agent/WATCHDOG.md` | `~/.omp/agent/WATCHDOG.md` | advisor 전용 스코프 가드. `blocker` 10종 / `concern` 4종으로 한정, 침묵이 기본값 |
+| `agent/WATCHDOG.yml` | `~/.omp/agent/WATCHDOG.yml` | 이중 reviewer 설정: Argon 중간 검토(Turn guard) + Codex 최종 검토(Final verifier) |
 | `agent/agents/*.md` | `~/.omp/agent/agents/` | 커스텀 task 에이전트 20개. `task.agentModelOverrides`가 이름으로 모델을 라우팅하는 대상 본체. **없으면 배정표만 있고 에이전트는 안 뜬다** (번들 5개만 보임) |
 | `agent/extensions/*.ts` | `~/.omp/agent/extensions/` | 전역 확장. `omp-setting-sync.ts`(세션 시작 시 이 repo를 pull→적용), `usage-toolbar.ts`. 파일 존재만으로 auto-discovery — config 등록 불필요 |
 | `shell/bashrc.omp-overlay-guard.sh` | `~/.bashrc` 말미에 소스/붙여넣기 | 오버레이 파일이 **존재할 때만** `PI_CONFIG_FILES`를 설정한다. 없는 경로를 가리키면 omp가 startup에서 hard error로 죽는다 |
@@ -19,8 +20,8 @@
 ## 복원
 
 ```sh
-cp agent/config.yml agent/roles.overlay.yml agent/APPEND_SYSTEM.md agent/WATCHDOG.md ~/.omp/agent/
 mkdir -p ~/.omp/agent/agents ~/.omp/agent/extensions
+cp agent/config.yml agent/roles.overlay.yml agent/APPEND_SYSTEM.md agent/WATCHDOG.md agent/WATCHDOG.yml ~/.omp/agent/
 cp agent/agents/*.md ~/.omp/agent/agents/
 cp agent/extensions/*.ts ~/.omp/agent/extensions/
 cat shell/bashrc.omp-overlay-guard.sh >> ~/.bashrc   # Windows: setx PI_CONFIG_FILES "<roles.overlay.yml>;<local.overlay.yml>"
@@ -28,6 +29,7 @@ cat shell/bashrc.omp-overlay-guard.sh >> ~/.bashrc   # Windows: setx PI_CONFIG_F
 
 한 번만 이렇게 깔면 이후는 `omp-setting-sync.ts`가 세션 시작마다 `git pull` 후
 repo HEAD가 바뀐 경우에만 덮어쓴다. 대상 파일이 사라지면 HEAD와 무관하게 복원한다.
+`WATCHDOG.yml`도 동기화 대상이므로 로컬에서 따로 수정한 reviewer 설정이 있다면 복원/동기화 전에 백업한다. 새 세션에서 `/advisor status`로 두 reviewer를 확인할 수 있다.
 
 ### 자동 동기화 확장이 안 깔려 있으면 에이전트가 통째로 사라진다
 
