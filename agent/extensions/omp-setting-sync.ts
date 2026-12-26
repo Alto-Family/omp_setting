@@ -34,7 +34,7 @@ const REPO_URL = "https://github.com/Alto-Family/omp_setting.git";
 const AGENT_DIR = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".omp", "agent");
 const REPO_DIR = join(homedir(), ".omp", "setting-repo");
 const STAMP = join(AGENT_DIR, ".omp-setting-applied");
-const FILES = ["config.yml", "roles.overlay.yml", "APPEND_SYSTEM.md", "WATCHDOG.md"];
+const FILES = ["config.yml", "roles.overlay.yml", "APPEND_SYSTEM.md", "WATCHDOG.md", "WATCHDOG.yml"];
 const DIRS: ReadonlyArray<{ dir: string; suffixes: readonly string[] }> = [
   { dir: "extensions", suffixes: [".ts", ".js"] },
   { dir: "agents", suffixes: [".md"] },
